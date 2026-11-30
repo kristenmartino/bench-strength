@@ -28,3 +28,10 @@ Checkers: Claude Sonnet agents, no web access.
 Bare colliding acronyms: none. "Not X but Y", "X rather than Y", "instead of": none.
 
 After the fixes: deck checks clean (hom1 keys 3/3/3/3, longest 2; ogd1 3/3/3/3, longest 2); build cross-check JS = Python on every plan; Playwright passing (count in the status doc).
+
+## Review fixes (Kristen's "fix items for review", Nov 30)
+- hom1-3, HOM1-08, HOM1C-06: the Bloomberg BNA figures now cite Bloomberg BNA's own release of Jul 17, 2017 (opened Nov 30; Read): median 1.4 HR FTE per 100 workers served, $2,966 per employee under 250 employees and $594 at 2,500 or more, nearly 700 respondents. HR Dive is no longer cited; the release confirms 1.4 is a median.
+- hom1-2: the Cabinet Office tier shares now sit beside a second estimate, HR Exchange Network (updated 2021, opened Nov 30; Read): tier 0 around 60–75% of the time, 80–90% at some employers, with no survey behind it. The lesson calls both estimates and says to measure your own mix.
+- ogd1-1: Umbrex is no longer cited. Galbraith's firm page (Read) stays; strategy addressed first, lateral processes and the pointer to Designing Dynamic Organizations (2002) come from Galbraith's own essay, seen only in search excerpts of copies, so they are tagged Relayed (the essay at the firm's address would not open). The 1973 date and the friction claim, which only Umbrex gave, are gone.
+- OGD1-12: option C is now "a count of spans and layers before the change and a year after it". A blind recheck chose D and found no other defensible option (Measured).
+- Deck checks clean (hom1 3/3/3/3, longest 2; ogd1 3/3/3/3, longest 2); Playwright 316 of 316 (Measured).
