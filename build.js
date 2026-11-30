@@ -50,6 +50,7 @@ for (const lane in L.sections) {
     if (!s.title || !s.kind || !(s.phase >= 1)) errors.push('section ' + id + ': title, kind and phase required');
     if (s.kind === 'Deck' && !fs.existsSync(path.join(here, 'content', s.deck + '.js'))) errors.push('section ' + id + ': deck ' + s.deck + ' has no content file (leave DECKS_ON false in lanes.js until it exists)');
     if (s.kind === 'Simulation' && SIM_ROUTES.indexOf(s.route) === -1) errors.push('section ' + id + ': a simulation needs a known route');
+    if (s.kind === 'Mock exam' && s.route !== '#mock-shrm') errors.push('section ' + id + ': the mock route is #mock-shrm');
     if (bareAcronym(s.title)) errors.push('section ' + id + ': bare colliding acronym');
   }
 }
@@ -217,6 +218,89 @@ const workforce = (() => {
     ref: Object.keys(ref).map(k => { const r = ref[k]; return { k, plan: r.plan, text: text(r.plan), total: r.total, spend: r.spend, short: r.short, score: WF.score(r, R.t0, R.tb) }; }) });
 })();
 
+// ---- Timed mock and held-out pool (Phase 4b; Phase 4 decisions 2 and 3, approved Nov 30). SHRM-SCP format (Read on
+// SHRM's 2026 materials, Nov 30): 134 questions (110 scored, 24 field test) in 3 h 40 min of testing; knowledge items
+// and situational judgment items. Weights from SHRM's 2026 Certification Handbook p.18 (data/shrm.json); counts by
+// largest remainder in math/shrm.js, checked against the exact-fraction twin math/shrm.py on every build. Pool files
+// content/pool/<group>.js, one per behavioral cluster and HR knowledge domain, mock only: never in lessons, practice or
+// cards. File: { sets: { <set id>: '<scenario>' }, items: [[cell, kind, lesson, level, set, stem, right, [wrong x3], why,
+// [why not x3]]] }. kind 'sj' (situational judgment; in a scenario set of 2 or 3 items, kept together in the mock), 'fk'
+// (foundational knowledge of a behavioral competency) or 'hr' (HR-specific knowledge of a functional area). Ids
+// BNM-<CODE>-NN. Right answers are placed from a fixed cycle started at a different point in each file.
+// POOLCHECK=leadership,... checks drafts and writes nothing.
+const SHRM = require('./math/shrm.js'), SHRMD = require('./data/shrm.json');
+const POOLCHECK = (process.env.POOLCHECK || '').split(',').filter(Boolean);
+const MOCK = (() => {
+  const bp = SHRM.blueprint(SHRMD);
+  try { const twin = JSON.parse(require('child_process').execFileSync('python3', ['-I', path.join(here, 'math', 'shrm.py')]).toString());
+    if (JSON.stringify(twin) !== JSON.stringify(bp)) errors.push('math cross-check: mock blueprint differs between math/shrm.js and math/shrm.py'); }
+  catch (e) { errors.push('math cross-check: math/shrm.py failed: ' + e.message); }
+  // Assertions on the plan in the outline: 54 situational judgment, 13 foundational knowledge, 67 HR-specific; clusters 26/18/23; domains 26/24/17.
+  const got = [bp.types.sj, bp.types.fk, bp.types.hr].concat(SHRMD.clusters.map(c => bp.clusters[c.id].n), SHRMD.domains.map(x => bp.domains[x.id].n)).join();
+  if (got !== '54,13,67,26,18,23,26,24,17') errors.push('mock: blueprint should be 54,13,67,26,18,23,26,24,17 (got ' + got + ')');
+  const groups = SHRMD.clusters.map(c => ({ id: c.id, name: c.name, kind: 'cluster', cells: c.comps })).concat(SHRMD.domains.map(x => ({ id: x.id, name: x.name, kind: 'domain', cells: x.areas })));
+  const CODE = { leadership: 'LD', interpersonal: 'IP', business: 'BU', people: 'PE', organization: 'OR', workplace: 'WP' };
+  const CYCLE = [2, 0, 3, 1, 1, 3, 0, 2, 3, 1, 2, 0, 0, 2, 1, 3], LEVELS = ['Director', 'VP', 'C-level'];
+  const lessonsAll = {}; DECKS.forEach(d => d.lessons.forEach(l => { lessonsAll[l.id] = d.id; }));
+  const deckStems = new Set([].concat(...DECKS.map(d => d.questions.map(q => q.stem))));
+  const pool = {}, sets = {}, sec = (L.sections['chief-human-resources-officer'] || []);
+  const files = groups.filter(g => fs.existsSync(path.join(here, 'content', 'pool', g.id + '.js'))).map(g => g.id);
+  const placed = sec.some(x => x.kind === 'Mock exam');
+  if (placed && files.length !== groups.length) errors.push('mock pool: files for ' + (files.join(', ') || 'none') + ' only; all six are needed');
+  const stemsSeen = new Set();
+  groups.forEach((g, gi) => {
+    if (files.indexOf(g.id) === -1) return;
+    const w = 'mock pool ' + g.id, pos = [0, 0, 0, 0], tally = {}; let file, longest = 0;
+    try { file = require('./content/pool/' + g.id + '.js'); } catch (e) { errors.push(w + ': cannot load: ' + e.message); return; }
+    const list = (file && file.items) || [], fsets = (file && file.sets) || {};
+    const need = g.cells.reduce((a, c) => a + bp.cells[c].sj + bp.cells[c].fk + bp.cells[c].hr, 0);
+    if (list.length !== need) errors.push(w + ': ' + need + ' questions needed, has ' + list.length);
+    const setRun = {}; let lastSet = '';
+    pool[g.id] = list.map((it, i) => {
+      const [cell, kind, lesson, level, set, stem, right, wrong, why, whyNot] = it || [], qid = 'BNM-' + CODE[g.id] + '-' + String(i + 1).padStart(2, '0'), qw = 'mock question ' + qid;
+      claim(qid, qw);
+      if (g.cells.indexOf(cell) === -1) errors.push(qw + ': ' + cell + ' is not in ' + g.name);
+      if (['sj', 'fk', 'hr'].indexOf(kind) === -1 || (g.kind === 'cluster') === (kind === 'hr')) errors.push(qw + ': kind ' + kind + ' does not fit a ' + g.kind);
+      tally[cell + '|' + kind] = (tally[cell + '|' + kind] || 0) + 1;
+      if (!lessonsAll[lesson]) errors.push(qw + ': unknown lesson ' + lesson);
+      if (LEVELS.indexOf(level) === -1) errors.push(qw + ': level must be one of ' + LEVELS.join(', '));
+      if (kind === 'sj') { if (!set || !fsets[set]) errors.push(qw + ': a situational judgment item names a scenario set in sets');
+        else { if (setRun[set] && lastSet !== set) errors.push(qw + ': set ' + set + ' items must be next to each other'); setRun[set] = setRun[set] || []; setRun[set].push(qid); } }
+      else if (set) errors.push(qw + ': only situational judgment items belong to a set');
+      lastSet = kind === 'sj' ? set : '';
+      if (!Array.isArray(wrong) || wrong.length !== 3 || !Array.isArray(whyNot) || whyNot.length !== 3 || !right || typeof right !== 'string' || !why || words(stem) < 6) { errors.push(qw + ': stem, one right answer, three wrong options, a why and three why-nots'); return null; }
+      const at = CYCLE[(i + 5 * gi) % CYCLE.length], options = wrong.slice(); options.splice(at, 0, right); pos[at]++;
+      const wn = {}; let k = 0; for (let j = 0; j < 4; j++) if (j !== at) wn[j] = fill(whyNot[k++], qw);
+      const o = { id: qid, group: g.id, cell, kind, set: kind === 'sj' ? g.id + ':' + set : '', held: true, lesson, deck: lessonsAll[lesson], level, levels: [level], status: 'Draft',
+        stem: fill(stem, qw), options: options.map(x => fill(x, qw)), answer: at, why: fill(why, qw), whyNot: wn };
+      if (new Set(o.options).size !== 4) errors.push(qw + ': two options print the same text');
+      if (deckStems.has(o.stem)) errors.push(qw + ': same stem as a deck question');
+      if (stemsSeen.has(o.stem)) errors.push(qw + ': same stem as another mock question'); stemsSeen.add(o.stem);
+      const Ls = o.options.map(x => x.length), other = Math.max(...Ls.filter((x, j) => j !== at));
+      if (Ls[at] > 1.3 * other) errors.push(qw + ': the keyed option is ' + (Ls[at] / other).toFixed(2) + ' times the longest distractor (limit 1.3)');
+      if (Ls.every((x, j) => j === at || x < Ls[at])) longest++;
+      for (const t of [o.stem, o.why].concat(o.options, Object.values(o.whyNot))) { if (/\{\{|NaN|undefined|Infinity/.test(t)) errors.push(qw + ': unfilled or bad number'); if (bareAcronym(t)) errors.push(qw + ': bare colliding acronym'); if (/\b(not [^,.;]{1,40} but|rather than|instead of|in place of)\b/i.test(t)) errors.push(qw + ': style: a "not X but Y" or "rather than" construction'); }
+      return o;
+    }).filter(Boolean);
+    for (const [s, ids] of Object.entries(setRun)) if (ids.length < 2 || ids.length > 3) errors.push(w + ': set ' + s + ' has ' + ids.length + ' items (2 or 3)');
+    for (const s of Object.keys(fsets)) { if (!setRun[s]) errors.push(w + ': set ' + s + ' has no items'); else { sets[g.id + ':' + s] = fill(fsets[s], w + ' set ' + s); if (words(fsets[s]) < 20) errors.push(w + ': set ' + s + ' scenario is too short'); } }
+    for (const c of g.cells) for (const kind of ['sj', 'fk', 'hr']) { const n = bp.cells[c][kind]; if ((tally[c + '|' + kind] || 0) !== n) errors.push(w + ': ' + c + ' needs ' + n + ' ' + kind + ' questions, has ' + (tally[c + '|' + kind] || 0)); }
+    const n = pool[g.id].length, lo = Math.floor(0.2 * n), hi = Math.ceil(0.3 * n);
+    if (pos.some(x => x < lo || x > hi)) errors.push(w + ': keys should spread over A–D, each ' + lo + '–' + hi + ' (got ' + pos.join('/') + ')');
+    if (longest > Math.floor(0.3 * n)) errors.push(w + ': keyed option is the longest in ' + longest + ' of ' + n + ' (limit ' + Math.floor(0.3 * n) + ')');
+  });
+  return { id: 'shrm-mock', title: 'SHRM-SCP-shaped timed mock', status: 'Draft', minutes: SHRMD.minutes, total: bp.total, bp, groups, order: groups.map(g => g.id), placed,
+    lane: 'chief-human-resources-officer', laneShort: 'Chief Human Resources Officer', exam: 'SHRM-SCP (2026 BASK)', dur: '3 h 40 min', route: '#mock-shrm',
+    intro: '134 original questions in 3 hours 40 minutes, the length and question count of the SHRM-SCP exam. They are split by the content weights in SHRM\'s 2026 Certification Handbook: half on the behavioral competencies (situational judgment and foundational knowledge) and half on HR knowledge. Every question appears only here, never in lessons, practice or cards. Each run uses all 134 in a new order, with each scenario\'s questions kept together.',
+    sjNote: 'Situational judgment questions describe a work scenario and ask for the best response. Several answers may be reasonable; one is best. A scenario\'s two or three questions appear together.',
+    scoring: 'SHRM reports a scaled score and does not publish how a raw score converts. 24 of its 134 questions are unscored field-test items. This mock scores all 134, shows the percent right overall, by cluster and domain, and by question type, and sets no pass mark.',
+    sources: [['SHRM, 2026 SHRM Certification Handbook (content weights, p.18)', 'https://www.shrm.org/credentials/certification/exam-preparation/certification-handbook', 'Read'],
+      ['SHRM, 2026 SHRM Body of Applied Skills and Knowledge', 'https://www.shrm.org/content/dam/en/shrm/credentials/shrm-certification/bask/shrm-bask.pdf', 'Read']],
+    sets, pool };
+})();
+if (MOCK.placed) { claim(MOCK.id, 'mock'); if (Object.values(MOCK.pool).reduce((a, l) => a + l.length, 0) !== 134) errors.push('mock: 134 questions'); }
+if (POOLCHECK.length) { const e = errors.filter(x => POOLCHECK.some(id => x.indexOf('pool ' + id) !== -1 || x.indexOf('BNM-' + ({ leadership: 'LD', interpersonal: 'IP', business: 'BU', people: 'PE', organization: 'OR', workplace: 'WP' })[id] + '-') !== -1) || /bare colliding|unfilled|math cross-check|blueprint/.test(x)); console.log(e.length ? e.join('\n') : 'pool check clean: ' + POOLCHECK.map(id => id + ' ' + ((MOCK.pool[id] || []).length)).join(', ')); process.exit(e.length ? 1 : 0); }
+
 // Engines: no Craft packets or role-plays yet (Phase 4).
 const craft = loadCraft([], { dir: path.join(here, 'build', 'craft'), idPrefix: PREFIX.craft, lessonIds: lessonIdSet, takenIds: new Set() });
 errors.push(...craft.errors);
@@ -229,7 +313,7 @@ const PUB = path.join(here, 'published-ids.json');
 const pub = JSON.parse(fs.readFileSync(PUB, 'utf8'));
 const now = { lanes: laneIds, sections: sectionIds, craft: craft.ids, sims: sims.ids,
   lessons: [].concat(...DECKS.map(d => d.lessons.map(l => l.id))), questions: [].concat(...DECKS.map(d => d.questions.map(q => q.id))),
-  cards: [].concat(...DECKS.map(d => d.cards.map(c => c.id))), decks: DECKS.map(d => d.id), games: GAMES };
+  cards: [].concat(...DECKS.map(d => d.cards.map(c => c.id))), decks: DECKS.map(d => d.id), games: GAMES, mocks: MOCK.placed ? [MOCK.id] : [], mockQuestions: MOCK.placed ? [].concat(...Object.values(MOCK.pool).map(l => l.map(q => q.id))) : [] };
 for (const k of Object.keys(pub)) if (k !== 'note' && !(k in now)) errors.push('published-ids.json has an unknown kind ' + k);
 for (const k of Object.keys(now)) for (const id of (pub[k] || [])) if (now[k].indexOf(id) === -1) errors.push('published ' + k + ' id ' + id + ' is missing; links depend on it');
 if (DECKCHECK.length) { const e = errors.filter(x => DECKCHECK.some(id => x.toLowerCase().indexOf(id) !== -1) || /bare colliding|unfilled|unknown (source|outside)|math cross-check/.test(x)); console.log(e.length ? e.join('\n') : 'deck check clean: ' + DECKCHECK.join(', ') + ' (' + DECKS.filter(d => DECKCHECK.indexOf(d.id) !== -1).map(d => d.id + ' ' + d.lessons.length + '/' + d.questions.length + '/' + d.cards.length + ' keys ' + d.keyPositions + ' longest ' + d.keyLongest).join(', ') + ')'); process.exit(e.length ? 1 : 0); }
@@ -285,7 +369,7 @@ const merit = (() => {
     ref: Object.keys(ref).map(k => { const r = ref[k]; return { k, plan: r.plan, pay: r.pay, repl: r.repl, pen: r.pen, total: r.total, crit: r.critLeavers, score: MB.score(r, R.t0, R.tb) }; }) });
 })();
 
-const bank = { levels: L.levels, lanes: L.lanes, sections: L.sections, planned: L.planned, exam: L.exam, craft: craft.packets, runs: sims.runs, roleplays: sims.roleplays, kitVersion, prefix: PREFIX, decks: DECKS, workforce, merit };
+const bank = { levels: L.levels, lanes: L.lanes, sections: L.sections, planned: L.planned, exam: L.exam, craft: craft.packets, runs: sims.runs, roleplays: sims.roleplays, kitVersion, prefix: PREFIX, decks: DECKS, workforce, merit, mock: MOCK };
 const LS = String.fromCharCode(0x2028), PS = String.fromCharCode(0x2029);
 const json = JSON.stringify(bank).replace(/<\//g, '<\\/').split(LS).join('\\u2028').split(PS).join('\\u2029');
 const tpl = read('index.src.html');

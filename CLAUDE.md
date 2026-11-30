@@ -48,6 +48,20 @@ People leadership study app: the Chief Human Resources Officer chair, with Talen
 - Links added: Due Diligence inv1-1, inv1-2, inv1-3.
 - Blind check record: `docs/blind-check-phase4a.md`.
 
+## Content (Phase 4b, Draft): the SHRM-SCP-shaped held-out pool and timed mock
+- Same approved outline (decisions 2 and 3: the full 134 questions in 3 h 40 min; SHRM's 2026 Certification Handbook weights).
+- Blueprint: `data/shrm.json` (handbook p.18 weights: Leadership 19%, Interpersonal 13.5%, Business 17.5%, People 19%, Organization 18%, Workplace 13%; item types situational judgment 40%, foundational knowledge 10%, HR-specific 50%; the 2026 BASK's eight competencies and 14 functional areas).
+  - Counts by largest remainder at each level in `math/shrm.js`, with the exact-fraction twin `math/shrm.py` compared on every build: 54 situational judgment, 13 foundational knowledge, 67 HR knowledge; clusters 26/18/23, domains 26/24/17.
+- `content/pool/<group>.js` for leadership, interpersonal, business, people, organization and workplace: 134 original questions, mock only, never in lessons, practice or cards.
+  - File `{ sets, items }`. Item `[cell, kind, lesson, level, set, stem, right, [three wrong], why, [three why-nots]]`, kind `sj`, `fk` or `hr`.
+  - Situational judgment items sit in scenario sets of 2 or 3, kept together and in order in the mock.
+  - Ids `BNM-<LD|IP|BU|PE|OR|WP>-NN`.
+  - `POOLCHECK=<group,...> node build.js` checks drafts. The build refuses a stem that repeats a deck stem or another mock stem.
+- The mock (`#mock-shrm`, section `chief-human-resources-officer-mock`): one 220-minute block with flags and a review screen.
+  - Results show the percent right overall, by cluster and domain, and by question type. There is no pass mark and no scaled-score conversion.
+  - Saved in `mock` (run, last).
+- Blind check record: `docs/blind-check-phase4b.md`.
+
 ## Build and test
 ```sh
 node build.js        # build/index.html

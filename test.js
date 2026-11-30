@@ -104,11 +104,20 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     await go(page, '#run-bnn-2', '#mg-hb'); await fit(page, tag + ' merit budget');
     await playMb(page, MREF('best').plan); await fit(page, tag + ' merit debrief');
     await playPlan(page, REF('best').plan); await fit(page, tag + ' workforce debrief');
+    if (BANK.mock.placed) {
+      await go(page, '#mock-shrm', '#mock-draw'); await fit(page, tag + ' mock intro');
+      await act(page, 'mock-start'); await page.waitForSelector('#mq'); await fit(page, tag + ' mock question');
+      await page.evaluate(() => { const m = window.__bn.mock, r = m.get('run'), k = r.ids.findIndex(id => window.__bn.MQ(id).set); m.put('run', Object.assign({}, r, { i: k })); });
+      await go(page, '#mock-shrm', '#mq-set'); await fit(page, tag + ' mock scenario question');
+      await act(page, 'mock-review'); await page.waitForSelector('.mgrid'); await fit(page, tag + ' mock review');
+      await page.evaluate(() => { const m = window.__bn.mock, r = m.get('run'); window.__bn.finishMock(Object.assign({}, r, { picks: {} })); });
+      await page.waitForSelector('#mock-score'); await fit(page, tag + ' mock result');
+    }
     await go(page, '', '.lanebtn');
     await act(page, 'theme', scheme === 'dark' ? 'light' : 'dark');
     ok(await page.evaluate(() => document.documentElement.getAttribute('data-theme')) === (scheme === 'dark' ? 'light' : 'dark'), tag + ' theme switch sets data-theme');
     await fit(page, tag + ' home, forced other theme');
-    for (const h of ['#lane-chief-human-resources-officer', '#lane-talent', '#lane-total-rewards', '#lane-people-and-change', '#run-bnn-1', '#run-bnn-2'].concat(BANK.decks.map(d => '#deck-' + d.id), lessonIds.slice(0, 2).map(id => '#lesson-' + id))) { await go(page, h); await fit(page, tag + ' forced other theme ' + h); }
+    for (const h of ['#lane-chief-human-resources-officer', '#lane-talent', '#lane-total-rewards', '#lane-people-and-change', '#run-bnn-1', '#run-bnn-2'].concat(BANK.mock.placed ? ['#mock-shrm'] : []).concat(BANK.decks.map(d => '#deck-' + d.id), lessonIds.slice(0, 2).map(id => '#lesson-' + id))) { await go(page, h); await fit(page, tag + ' forced other theme ' + h); }
     await go(page, '#run-bnn-1', '[data-act="wf-debrief"]'); await act(page, 'wf-debrief'); await page.waitForSelector('#wf-score'); await fit(page, tag + ' workforce debrief, forced other theme');
     await ctx.close();
   }
@@ -134,7 +143,7 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     ok(await page.locator('.planrow').count() === BANK.planned['chief-human-resources-officer'].length, 'planned topics listed (' + BANK.planned['chief-human-resources-officer'].length + ')');
     const secIds = l => (BANK.sections[l] || []).map(x => l + '-' + x.id).join();
     ok((await page.locator('.secrow[id]').evaluateAll(r => r.map(x => x.id))).join() === secIds('chief-human-resources-officer') && /chief-human-resources-officer-workforce-sim(,|$)/.test(secIds('chief-human-resources-officer')), 'Chief Human Resources Officer sections and ids: ' + secIds('chief-human-resources-officer'));
-    ok(BANK.decks.length === 0 || secIds('chief-human-resources-officer') === ['operating-model', 'workforce-sim', 'workforce-planning', 'budget', 'board', 'people-risk', 'mergers', 'c-suite'].map(x => 'chief-human-resources-officer-' + x).join(), 'Chief Human Resources Officer sections in the approved order');
+    ok(BANK.decks.length === 0 || secIds('chief-human-resources-officer') === ['operating-model', 'workforce-sim', 'workforce-planning', 'budget', 'board', 'people-risk', 'mergers', 'c-suite'].concat(BANK.mock.placed ? ['mock'] : []).map(x => 'chief-human-resources-officer-' + x).join(), 'Chief Human Resources Officer sections in the approved order');
     ok(await page.locator('a.itemrow[href="#run-bnn-1"]').count() === 1, 'the lane lists the workforce sim');
     ok(await page.locator('.planrow .soon').evaluateAll(r => r.every(x => !/Phase [123]$/.test(x.textContent))), 'no Phase 1 or Phase 2 row left in Planned');
     for (const d of BANK.decks) ok(await page.locator('a.itemrow[href="#deck-' + d.id + '"]').count() === (d.lane === 'chief-human-resources-officer' ? 1 : 0), 'the lane lists the decks of its own lane (' + d.id + ')');
@@ -290,6 +299,54 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     ok(MBB.lesson.every(p => dTxt.indexOf(p) !== -1) && !BARE(dTxt), 'merit: the debrief shows every lesson paragraph, no bare acronym');
     await act(page, 'mb-again'); await playMb(page, MREF('flat').plan);
     ok((await page.locator('#mb-score .v').nth(3).textContent()).trim() === '100.0', 'merit: best so far keeps the higher score');
+    await ctx.close();
+  }
+
+  // ---- 2e. the timed mock (#mock-shrm): blueprint, the draw keeps scenario sets together, picking, flags, time-out, submit, results
+  if (BANK.mock.placed) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await ctx.newPage(); await page.addInitScript(NO_NATIVE);
+    const M = BANK.mock, all = [].concat(...M.order.map(id => M.pool[id])), byId = Object.fromEntries(all.map(q => [q.id, q]));
+    const cnt = f => all.filter(f).length;
+    ok(all.length === 134 && M.minutes === 220 && cnt(q => q.kind === 'sj') === 54 && cnt(q => q.kind === 'fk') === 13 && cnt(q => q.kind === 'hr') === 67, 'mock: 134 questions in 220 minutes; 54 situational judgment, 13 foundational knowledge, 67 HR knowledge');
+    ok(M.order.map(g => M.pool[g].length).join() === '26,18,23,26,24,17', 'mock: clusters 26/18/23 and domains 26/24/17');
+    const deckStems = new Set([].concat(...BANK.decks.map(d => d.questions.map(q => q.stem))));
+    ok(all.every(q => !deckStems.has(q.stem) && q.options.length === 4 && q.answer >= 0 && q.answer < 4) && !BARE(JSON.stringify(all)) && !BARE(JSON.stringify(M.sets)), 'mock: four options each, no pool stem repeats a deck stem, no bare acronym');
+    const pos = [0, 0, 0, 0]; all.forEach(q => pos[q.answer]++); ok(pos.every(x => x >= 0.2 * 134 - 1 && x <= 0.3 * 134 + 1), 'mock: keys spread over A–D (' + pos.join('/') + ')');
+    await go(page, '#mock-shrm', '#mock-draw');
+    ok((await page.locator('#mock-draw tbody tr').count()) === 6 && /best response/.test(await page.locator('#mock-sj').textContent()) && /sets no pass mark/.test(await page.locator('#mock-scoring').textContent()), 'mock: intro shows six areas, the situational judgment note and no pass mark');
+    await act(page, 'mock-start'); await page.waitForSelector('#mq');
+    const run0 = await page.evaluate(() => window.__bn.mock.get('run'));
+    ok(run0.ids.length === 134 && new Set(run0.ids).size === 134 && run0.ids.every(id => byId[id]), 'mock: a run draws all 134 pool questions once');
+    const setsOk = Object.keys(M.sets).every(s => { const ks = run0.ids.map((id, k) => byId[id].set === s ? k : -1).filter(k => k >= 0), pool = all.filter(q => q.set === s).map(q => q.id);
+      return ks.length >= 2 && ks.every((k, j) => j === 0 || k === ks[j - 1] + 1) && ks.map(k => run0.ids[k]).join() === pool.join(); });
+    ok(setsOk, 'mock: each scenario\'s questions appear together and in order');
+    const k0 = run0.ids.findIndex(id => byId[id].set), q0 = byId[run0.ids[k0]];
+    await page.evaluate(k => { const m = window.__bn.mock, r = m.get('run'); m.put('run', Object.assign({}, r, { i: k })); }, k0);
+    await go(page, '#mock-shrm', '#mq-set');
+    ok((await page.locator('#mq-set').textContent()).indexOf(M.sets[q0.set]) !== -1 && /question 1 of/.test(await page.locator('#mq-set').textContent()), 'mock: a situational judgment question shows its scenario');
+    await page.locator('[data-act="mock-pick"][data-j="' + q0.answer + '"]').click();
+    ok((await page.evaluate(id => window.__bn.mock.get('run').picks[id], q0.id)) === q0.answer, 'mock: a pick is saved');
+    await act(page, 'mock-flag'); ok((await page.evaluate(id => window.__bn.mock.get('run').flags[id], q0.id)) === 1, 'mock: flag is saved');
+    await act(page, 'mock-review'); await page.waitForSelector('.mgrid');
+    ok((await page.locator('.mgrid button').count()) === 134 && (await page.locator('.mgrid button.flg').count()) === 1, 'mock: review lists 134 and one flagged');
+    await act(page, 'mock-flagged'); ok((await page.locator('.mgrid button').count()) === 1, 'mock: only flagged filter');
+    // answer all right except two wrong and one blank; submit through the in-page confirm
+    const picks = {}; run0.ids.forEach((id, k) => { if (k === 1) return; picks[id] = k === 2 || k === 3 ? (byId[id].answer + 1) % 4 : byId[id].answer; });
+    await page.evaluate(p => { const m = window.__bn.mock, r = m.get('run'); m.put('run', Object.assign({}, r, { picks: p })); }, picks);
+    await go(page, '#mock-shrm', '#mq'); await act(page, 'mock-review'); await page.waitForSelector('.mgrid'); await act(page, 'mock-submit'); await page.waitForSelector('.cfm');
+    ok(/1 question is not answered/.test(await page.locator('.cfm').textContent()), 'mock: submit warns about the unanswered question');
+    await page.locator('[data-cfm="ok"]').click(); await page.waitForSelector('#mock-score');
+    ok((await page.locator('#mock-score .v').first().textContent()).trim() === '131/134', 'mock: the score counts two wrong and one blank (131/134)');
+    ok((await page.locator('#mock-misses details').count()) === 3 && (await page.locator('#mock-by tbody tr').count()) === 6 && (await page.locator('#mock-kind tbody tr').count()) === 3, 'mock: three misses; six area rows and three type rows');
+    const last = await page.evaluate(() => window.__bn.mock.get('last'));
+    ok(Object.values(last.by).reduce((a, b) => a + b[1], 0) === 134 && Object.values(last.byKind).reduce((a, b) => a + b[0], 0) === 131, 'mock: results by area and by type add up');
+    await page.reload(); await go(page, '#mock-shrm', '#mock-draw'); ok(/last: 131 of 134/.test(await page.locator('main').textContent()) || (await page.locator('[data-act="mock-last"]').count()) === 1, 'mock: the last result survives a reload');
+    // time-out: a run whose clock has run out is scored on open
+    await act(page, 'mock-start'); await page.waitForSelector('#mq');
+    await page.evaluate(() => { const m = window.__bn.mock, r = m.get('run'); m.put('run', Object.assign({}, r, { start: Date.now() - 220 * 60000 - 1000 })); });
+    await go(page, '#mock-shrm', '#mock-score');
+    ok(/Time ran out/.test(await page.locator('main').textContent()), 'mock: when the clock runs out the mock is scored');
+    await go(page, '#lane-chief-human-resources-officer', '.secrow'); ok(await page.locator('a.itemrow[href="#mock-shrm"]').count() === 1, 'the lane lists the mock');
     await ctx.close();
   }
 

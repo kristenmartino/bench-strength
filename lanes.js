@@ -31,7 +31,8 @@ module.exports = {
       { id: 'board', title: 'The board and its compensation committee', kind: 'Deck', deck: 'bcc1', phase: 2 },
       { id: 'people-risk', title: 'People risk', kind: 'Deck', deck: 'prk1', phase: 2 },
       { id: 'mergers', title: 'The people side of mergers and restructuring', kind: 'Deck', deck: 'mar1', phase: 2 },
-      { id: 'c-suite', title: 'The Chief Human Resources Officer in the C-suite', kind: 'Deck', deck: 'chr1', phase: 2 }
+      { id: 'c-suite', title: 'The Chief Human Resources Officer in the C-suite', kind: 'Deck', deck: 'chr1', phase: 2 },
+      { id: 'mock', title: 'SHRM-SCP-shaped timed mock', kind: 'Mock exam', route: '#mock-shrm', phase: 4 }
     ],
     'talent': [
       { id: 'acquisition', title: 'Talent acquisition strategy and employer brand', kind: 'Deck', deck: 'tac1', phase: 3 },
@@ -60,7 +61,7 @@ module.exports = {
   // (Read, claude/people-app-plan.md). Phase 1 is the approved taster; its outline comes next.
   planned: {
     'chief-human-resources-officer': [
-      { title: 'SHRM-SCP-shaped timed mock on a held-out pool; Craft packets', kind: 'Practice', phase: 4 }
+      { title: 'Craft packets: first 90 days as Chief Human Resources Officer, a workforce plan for the board, an executive pay proposal', kind: 'Practice', phase: 4 }
     ],
     'talent': [
       { title: 'Role-play: a CEO who wants to skip the performance process', kind: 'Practice', phase: 4 }

@@ -1,0 +1,16 @@
+{
+  "_source": "SHRM 2026 Certification Handbook p.18 (Read Nov 30, 2026): content weights for SHRM-CP and SHRM-SCP; 2026 SHRM BASK (Read Nov 30) for the competencies and functional areas. 134 questions: SHRM's exam has 134 (110 scored, 24 field test) in 3 h 40 min of testing; this mock scores all 134.",
+  "total": 134,
+  "minutes": 220,
+  "types": { "sj": 40, "fk": 10, "hr": 50 },
+  "clusters": [
+    { "id": "leadership", "name": "Leadership", "weight": 19, "comps": ["Leadership & Navigation", "Ethical Practice", "Inclusive Mindset"] },
+    { "id": "interpersonal", "name": "Interpersonal", "weight": 13.5, "comps": ["Relationship Management", "Communication"] },
+    { "id": "business", "name": "Business", "weight": 17.5, "comps": ["Business Acumen", "Consultation", "Analytical Aptitude"] }
+  ],
+  "domains": [
+    { "id": "people", "name": "People", "weight": 19, "areas": ["HR Strategy", "Talent Acquisition", "Employee Engagement & Retention", "Learning & Development", "Total Rewards"] },
+    { "id": "organization", "name": "Organization", "weight": 18, "areas": ["Structure of the HR Function", "Organizational Effectiveness & Development", "Workforce Management", "Employee & Labor Relations", "Technology Management"] },
+    { "id": "workplace", "name": "Workplace", "weight": 13, "areas": ["Managing a Global Workforce", "Risk Management", "Corporate Social Responsibility", "U.S. Employment Law & Regulations"] }
+  ]
+}
