@@ -24,6 +24,7 @@ module.exports = {
   'br-pc-2': ['Blast Radius: Hiring, levelling and career ladders (pc-2)', BR + '#lesson-pc-2'],
   // Run Rate lessons (ids Read in kristenmartino/run-rate at 9130d4e, Nov 30; router accepts #lesson-<id>).
   'rr-tq1-2': ['Run Rate: Ramp, attrition and ramped-rep equivalents (tq1-2)', RR + '#lesson-tq1-2'],
+  'rr-dv1-5': ['Run Rate: Hiring and managing out (dv1-5)', RR + '#lesson-dv1-5'],
   'rr-og1-1': ['Run Rate: Who reports to the Chief Revenue Officer (og1-1)', RR + '#lesson-og1-1'],
   'rr-og1-2': ['Run Rate: Span of control for first-line and second-line managers (og1-2)', RR + '#lesson-og1-2'],
   // Due Diligence lessons (ids Read in kristenmartino/due-diligence at f72be1f, Nov 30; router accepts #lesson-<id>).

@@ -13,7 +13,7 @@ module.exports = {
   lanes: [
     { id: 'chief-human-resources-officer', name: 'Chief Human Resources Officer', short: 'Chief Human Resources Officer', active: true, leveled: true, color: '--s-coral',
       blurb: 'The chair and the HR operating model, workforce planning, the HR budget and technology, the board and its compensation committee, people risk, mergers and restructuring.' },
-    { id: 'talent', name: 'Talent', short: 'Talent', active: false, leveled: true, color: '--s-aqua',
+    { id: 'talent', name: 'Talent', short: 'Talent', active: true, leveled: true, color: '--s-aqua',
       blurb: 'Talent acquisition and employer brand, performance management, leadership development and succession, internal mobility and skills, engagement and retention.' },
     { id: 'total-rewards', name: 'Total rewards', short: 'Total rewards', active: false, leveled: true, color: '--s-lime',
       blurb: 'Pay philosophy and structures, pay equity and transparency, incentive design, benefits strategy and cost, equity and executive pay. Not legal advice.' },
@@ -21,7 +21,7 @@ module.exports = {
       blurb: 'Org design, spans and layers, change management, employee relations and labor, workplace investigations, hybrid work and policy. Not legal advice.' }
   ],
   // Built sections, by lane. Section ids are link ids (lane-section) and never change once published. Phase 1 sections
-  // approved Nov 30 (claude/bench-strength-phase1-proposal.md); Phase 2 sections approved Nov 30 (claude/bench-strength-phase2-proposal.md).
+  // approved Nov 30 (claude/bench-strength-phase1-proposal.md); Phase 2 sections approved Nov 30 (claude/bench-strength-phase2-proposal.md); Phase 3 sections approved Nov 30 (claude/bench-strength-phase3-proposal.md).
   sections: {
     'chief-human-resources-officer': [
       { id: 'operating-model', title: 'The HR operating model', kind: 'Deck', deck: 'hom1', phase: 1 },
@@ -33,6 +33,13 @@ module.exports = {
       { id: 'mergers', title: 'The people side of mergers and restructuring', kind: 'Deck', deck: 'mar1', phase: 2 },
       { id: 'c-suite', title: 'The Chief Human Resources Officer in the C-suite', kind: 'Deck', deck: 'chr1', phase: 2 }
     ],
+    'talent': [
+      { id: 'acquisition', title: 'Talent acquisition strategy and employer brand', kind: 'Deck', deck: 'tac1', phase: 3 },
+      { id: 'performance', title: 'Performance management that changes behavior', kind: 'Deck', deck: 'pfm1', phase: 3 },
+      { id: 'succession', title: 'Leadership development and succession', kind: 'Deck', deck: 'lds1', phase: 3 },
+      { id: 'mobility', title: 'Internal mobility, skills and careers', kind: 'Deck', deck: 'mob1', phase: 3 },
+      { id: 'engagement', title: 'Engagement, retention and culture measurement', kind: 'Deck', deck: 'eng1', phase: 3 }
+    ],
     'people-and-change': [
       { id: 'org-design', title: 'Org design, spans and layers', kind: 'Deck', deck: 'ogd1', phase: 1 }
     ]
@@ -41,9 +48,7 @@ module.exports = {
   // (Read, claude/people-app-plan.md). Phase 1 is the approved taster; its outline comes next.
   planned: {
     'chief-human-resources-officer': [],
-    'talent': [
-      { title: 'Talent acquisition, performance, leadership development and succession, mobility and skills, engagement and retention', kind: 'Decks', phase: 3 }
-    ],
+    'talent': [],
     'total-rewards': [
       { title: 'Pay structures, pay equity and transparency, incentives, benefits, executive pay', kind: 'Decks', phase: 3 },
       { title: 'Merit and promotion budget', kind: 'Simulation', phase: 3 }

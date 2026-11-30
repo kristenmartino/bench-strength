@@ -29,6 +29,12 @@ People leadership study app: the Chief Human Resources Officer chair, with Talen
 - Links added to `content/outside.js`: Blast Radius bd-1, bd-3, bd-5, pc-6; Run Rate tq1-2; Due Diligence rap1-3, rcu1-1, rcu1-2, rcu1-4; Going Concern `#deck-ma`.
 - Blind check record: `docs/blind-check-phase2.md`.
 
+## Content (Phase 3a, Draft): the Talent lane
+- Outline: `claude/bench-strength-phase3-proposal.md` (approved Nov 30: ten decks, BNN-2 in full, split 3a then 3b).
+- Decks: `content/tac1.js` talent acquisition and employer brand; `pfm1.js` performance management (not legal advice on poor performance); `lds1.js` leadership development and succession; `mob1.js` internal mobility, skills and careers; `eng1.js` engagement, retention and culture measurement. Sections `talent-acquisition`, `-performance`, `-succession`, `-mobility`, `-engagement`.
+- Link added: Run Rate dv1-5.
+- Blind check record: `docs/blind-check-phase3a.md`.
+
 ## Build and test
 ```sh
 node build.js        # build/index.html
