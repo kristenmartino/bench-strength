@@ -23,6 +23,12 @@ People leadership study app: the Chief Human Resources Officer chair, with Talen
 - The workforce plan sim BNN-1 (`#run-bnn-1`, section `chief-human-resources-officer-workforce-sim`): fictional Corvane Software, four quarters of demand; hires (0/6/12/18) and contractors (0/8/16) per quarter, automation (none, quarter 1, quarter 2) and upskilling (off, on). Data `data/workforce.json`, engine `math/workforce.js` (carries full and ramping staff), twin `math/workforce.py` (each hiring cohort, exact fractions); `math/check.js` compares all 124,416 plans on every build. Score 100 × (cost of doing nothing − total cost) ÷ (cost of doing nothing − best total cost). Saved in `wf`.
 - Blind check record: `docs/blind-check-phase1.md`.
 
+## Content (Phase 2, Draft): the Chief Human Resources Officer lane complete
+- Outline: `claude/bench-strength-phase2-proposal.md` (approved Nov 30).
+- Decks: `content/wfp1.js` workforce planning and talent strategy; `hbc1.js` the HR budget and the people business case; `bcc1.js` the board and its compensation committee; `prk1.js` people risk; `mar1.js` the people side of mergers and restructuring (not legal advice); `chr1.js` the Chief Human Resources Officer in the C-suite. Sections `chief-human-resources-officer-workforce-planning`, `-budget`, `-board`, `-people-risk`, `-mergers`, `-c-suite`.
+- Links added to `content/outside.js`: Blast Radius bd-1, bd-3, bd-5, pc-6; Run Rate tq1-2; Due Diligence rap1-3, rcu1-1, rcu1-2, rcu1-4; Going Concern `#deck-ma`.
+- Blind check record: `docs/blind-check-phase2.md`.
+
 ## Build and test
 ```sh
 node build.js        # build/index.html
