@@ -29,7 +29,7 @@ const bareAcronym = t => /\b(CDO|CRO|CPO|CCO)\b/.test(String(t).replace(/\((CDO|
 // Link ids use the dash form only (#lane-chief-human-resources-officer, #stage-bn-1-1).
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const ORDER = 'chief-human-resources-officer,talent,total-rewards,people-and-change';
-const SIM_ROUTES = ['#run-bnn-1'];
+const SIM_ROUTES = ['#run-bnn-1', '#run-bnn-2'];
 for (const ln of L.lanes) {
   if (!ID.test(ln.id)) errors.push('lane ' + ln.id + ': bad id');
   claim(ln.id, 'lane'); laneIds.push(ln.id);
@@ -37,7 +37,7 @@ for (const ln of L.lanes) {
   for (const t of [ln.name, ln.short, ln.blurb]) if (bareAcronym(t)) errors.push('lane ' + ln.id + ': bare colliding acronym in "' + t + '"');
 }
 if (laneIds.join() !== ORDER) errors.push('lanes are ' + ORDER + ' in that order (got ' + laneIds.join() + ')');
-if (L.lanes.filter(l => l.active).map(l => l.id).join() !== 'chief-human-resources-officer,talent,people-and-change') errors.push('Phase 3a: the Chief Human Resources Officer, Talent and People and change lanes are open');
+if (L.lanes.filter(l => l.active).map(l => l.id).join() !== 'chief-human-resources-officer,talent,total-rewards,people-and-change') errors.push('Phase 3b: all four lanes are open');
 const levelIds = (L.levels || []).map(l => l.id);
 if (levelIds.join() !== 'director,vp,c-level') errors.push('levels are director, vp, c-level');
 const badLevels = v => !Array.isArray(v) || !v.length || v.some(x => levelIds.indexOf(x) === -1);
@@ -70,7 +70,8 @@ const BLOOM = ['Remember', 'Understand', 'Apply', 'Analyze', 'Evaluate', 'Create
 // Phase 1 outline approved Nov 30 (claude/bench-strength-phase1-proposal.md): hom1 5 lessons / 12 questions / 10 cards; ogd1 the same.
 const OUTLINE = { hom1: { counts: [3, 3, 2, 2, 2], cards: 10 }, ogd1: { counts: [3, 3, 2, 2, 2], cards: 10 },
   wfp1: { counts: [3, 3, 2, 2, 2], cards: 10 }, hbc1: { counts: [3, 3, 2, 2], cards: 8 }, bcc1: { counts: [3, 3, 2, 2, 2], cards: 10 }, prk1: { counts: [3, 3, 2, 2], cards: 8 }, mar1: { counts: [3, 3, 2, 2, 2], cards: 10 }, chr1: { counts: [3, 3, 2, 2], cards: 8 },
-  tac1: { counts: [3, 3, 2, 2, 2], cards: 10 }, pfm1: { counts: [3, 3, 2, 2, 2], cards: 10 }, lds1: { counts: [3, 3, 2, 2, 2], cards: 10 }, mob1: { counts: [3, 3, 2, 2], cards: 8 }, eng1: { counts: [3, 3, 2, 2], cards: 8 } };
+  tac1: { counts: [3, 3, 2, 2, 2], cards: 10 }, pfm1: { counts: [3, 3, 2, 2, 2], cards: 10 }, lds1: { counts: [3, 3, 2, 2, 2], cards: 10 }, mob1: { counts: [3, 3, 2, 2], cards: 8 }, eng1: { counts: [3, 3, 2, 2], cards: 8 },
+  pph1: { counts: [3, 3, 2, 2, 2], cards: 10 }, peq1: { counts: [3, 3, 2, 2, 2], cards: 10 }, inc1: { counts: [3, 3, 2, 2], cards: 8 }, ben1: { counts: [3, 3, 2, 2], cards: 8 }, eqp1: { counts: [3, 3, 2, 2], cards: 8 } };
 const TIER = /\([^()]*\b(Read|Relayed|Inferred|Computed)\b[^()]*\)\s*$/;
 const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
 const outLink = k => { if (!OUT[k]) { errors.push('unknown outside link ' + k); return null; } return OUT[k]; };
@@ -241,16 +242,59 @@ if (process.argv.includes('--record')) {
 
 const read = f => fs.readFileSync(path.join(here, f), 'utf8');
 const kitVersion = read('vendor/study-kit/VERSION').split('\n')[0].trim();
-const bank = { levels: L.levels, lanes: L.lanes, sections: L.sections, planned: L.planned, exam: L.exam, craft: craft.packets, runs: sims.runs, roleplays: sims.roleplays, kitVersion, prefix: PREFIX, decks: DECKS, workforce };
+// ---- Merit and promotion budget (BNN-2): engine math/merit.js, checked against math/merit.py above. Every claim the
+// debrief makes is asserted here, and every number in its text comes from the engine.
+const MB = require('./math/merit.js'), MBD = require('./data/merit.json'), MBC = require('./content/merit.js');
+claim(MBC.id, 'game'); GAMES.push(MBC.id);
+const merit = (() => {
+  const w = 'merit', R = mc.merit, B = R.best, base = R.base, bp = B.plan, G = MBD.groups;
+  const sc = r => MB.score(r, R.t0, R.tb).toFixed(1), pct = x => Math.round(x * 100) + '%', num = x => x.toLocaleString('en-US');
+  const bestBy = f => { let b = null; for (const p of MB.all()) { if (!f(p)) continue; const r = MB.play(MBD, p); if (r.within && (!b || r.total < b.total)) b = r; } return b; };
+  const flat = bestBy(p => p[0] === p[1] && p[1] === p[2] && p[2] === p[3]), noEq = bestBy(p => p[5] === 0), noPromo = bestBy(p => p[4] === 0);
+  const hbCapIdx = MBD.merit.indexOf(MBD.baseline[0]), hbLow = bestBy(p => p[0] <= hbCapIdx);
+  let unc = null; for (const p of MB.all()) { const r = MB.play(MBD, p); if (!unc || r.total < unc.total) unc = r; }
+  const soNextPlan = bp.slice(); soNextPlan[2] = bp[2] + 1; const soNext = MB.play(MBD, soNextPlan);
+  if (R.ties !== 1) errors.push(w + ': the best plan should be unique (' + R.ties + ')');
+  if (!(base.within && Math.abs(base.pay - MBD.budget) < 1e-6)) errors.push(w + ': the across-the-board plan should spend exactly the budget');
+  // Lesson 1: the best plan differentiates: below-market high performers highest, promotions to them, low performers 0, gap closed.
+  if (!(MBD.promo[3] <= G.find(g => g.id === MBD.promoFrom[0]).n && bp[0] === 5 && bp[4] > 0 && bp[3] === 0 && bp[5] === 2 && bp[0] > bp[1] && bp[1] > bp[2] && B.rows[0].promoted === MBD.promo[bp[4]] && B.critLeavers < base.critLeavers)) errors.push(w + ' lesson 1: the best plan shape changed (' + bp.join('') + ')');
+  // Lesson 2: the best flat plan scores well below 100 and above 0.
+  if (!(+sc(flat) > 0 && +sc(flat) < 50 && flat.plan[4] > 0 && flat.plan[5] === 2)) errors.push(w + ' lesson 2: the best flat plan should score between 0 and 50 (' + sc(flat) + ')');
+  // Lessons 3-5: each restriction costs more than the best plan; capping below-market high performers costs most.
+  if (!(hbLow.total > noPromo.total && noPromo.total > noEq.total && noEq.total > R.tb && +sc(hbLow) < +sc(noPromo) && +sc(noPromo) < +sc(noEq) && +sc(noEq) < 100)) errors.push(w + ' lessons 3-5: restriction order changed');
+  if (!(noEq.pen === MBD.gap.points * MBD.gap.penalty)) errors.push(w + ' lesson 4: the no-adjustment plan should keep the whole gap');
+  // Lesson 6: the budget binds on solid performers; the unconstrained best is over budget.
+  if (!(!soNext.within && !unc.within && unc.total < R.tb && B.pay < MBD.budget && unc.plan[2] > bp[2])) errors.push(w + ' lesson 6: the budget should bind on the solid performers');
+  const leaveText = G.map(g => g.name + ': ' + pct(g.base) + ' with no raise, down ' + (g.perPoint * 100).toFixed(1).replace(/\.0$/, '') + ' points for each point of raise, to no less than ' + pct(g.floor) + '.').join(' ');
+  const adjPerPoint = MBD.gap.n * MBD.gap.salary / 100;
+  const V = { company: MBD.company, budget: usd0(MBD.budget), baseRaise: MBD.baseline[0],
+    groupText: listText(G.map(g => g.name.toLowerCase() + ' (' + g.n + ', average salary ' + usd0(g.salary) + ')')),
+    meritText: listText(MBD.merit.map(String), 'or'), leaveText, replaceText: listText(G.map(g => (g.replace ? (g.replace * 100) + '% of salary' : 'nothing') + ' for ' + g.name.toLowerCase())),
+    promoText: listText(MBD.promo.map(String), 'or'), promoRaise: MBD.promoRaise, promoLeavePct: pct(MBD.promoLeave),
+    gapN: MBD.gap.n, gapPoints: MBD.gap.points, halfAdj: MBD.gap.adjust[1], penalty: usd0(MBD.gap.penalty), adjPerPoint: usd0(adjPerPoint),
+    nWithin: num(R.within), nPlans: num(R.n),
+    bestHb: MBD.merit[bp[0]], bestPromo: MBD.promo[bp[4]], bestHa: MBD.merit[bp[1]], bestSo: MBD.merit[bp[2]], bestLo: MBD.merit[bp[3]],
+    bestPay: usd0(B.pay), bestTotal: usd0(B.total), baseTotal: usd0(base.total), bestCrit: B.critLeavers.toFixed(1), baseCrit: base.critLeavers.toFixed(1),
+    flatScore: sc(flat), hbCap: MBD.merit[hbCapIdx], hbLowScore: sc(hbLow), adjFull: usd0(B.adjCost), noEqScore: sc(noEq), gapPenFull: usd0(MBD.gap.points * MBD.gap.penalty),
+    noPromoScore: sc(noPromo), bestUnspent: usd0(MBD.budget - B.pay), soNext: MBD.merit[bp[2] + 1], soNextCost: usd0(soNext.pay - MBD.budget), uncPay: usd0(unc.pay) };
+  const { out } = simText(MBC, V, w);
+  for (const g of G) if (bareAcronym(g.name)) errors.push(w + ': bare colliding acronym in group ' + g.id);
+  const ref = { best: B, flat, hbLow, noPromo, noEq, base };
+  return Object.assign(out, { data: MBD, t0: R.t0, tb: R.tb, nWithin: R.within, compared: R.compared,
+    ref: Object.keys(ref).map(k => { const r = ref[k]; return { k, plan: r.plan, pay: r.pay, repl: r.repl, pen: r.pen, total: r.total, crit: r.critLeavers, score: MB.score(r, R.t0, R.tb) }; }) });
+})();
+
+const bank = { levels: L.levels, lanes: L.lanes, sections: L.sections, planned: L.planned, exam: L.exam, craft: craft.packets, runs: sims.runs, roleplays: sims.roleplays, kitVersion, prefix: PREFIX, decks: DECKS, workforce, merit };
 const LS = String.fromCharCode(0x2028), PS = String.fromCharCode(0x2029);
 const json = JSON.stringify(bank).replace(/<\//g, '<\\/').split(LS).join('\\u2028').split(PS).join('\\u2029');
 const tpl = read('index.src.html');
-for (const t of ['__BANK__', '__STUDY_KIT__', '__SHELL_CSS__', '__KIT_CSS__', '__WF_ENGINE__']) if (tpl.split(t).length !== 2) { console.error('template must contain one ' + t); process.exit(1); }
+for (const t of ['__BANK__', '__STUDY_KIT__', '__SHELL_CSS__', '__KIT_CSS__', '__WF_ENGINE__', '__MB_ENGINE__']) if (tpl.split(t).length !== 2) { console.error('template must contain one ' + t); process.exit(1); }
 const kit = read('vendor/study-kit/study-kit.js').replace(/<\//g, '<\\/');
 const wfEngine = read('math/workforce.js').replace(/<\//g, '<\\/');
+const mbEngine = read('math/merit.js').replace(/<\//g, '<\\/');
 const out = tpl.replace('__SHELL_CSS__', () => read('vendor/study-kit/shell.css')).replace('__KIT_CSS__', () => read('vendor/study-kit/study-kit.css'))
-  .replace('__STUDY_KIT__', () => kit).replace('__WF_ENGINE__', () => wfEngine).replace('__BANK__', () => json);
+  .replace('__STUDY_KIT__', () => kit).replace('__WF_ENGINE__', () => wfEngine).replace('__MB_ENGINE__', () => mbEngine).replace('__BANK__', () => json);
 fs.mkdirSync(path.join(here, 'build'), { recursive: true });
 fs.writeFileSync(path.join(here, 'build', 'index.html'), out);
 console.log('study-kit', kitVersion, '· lanes', laneIds.length, '(open: ' + L.lanes.filter(l => l.active).map(l => l.id).join(', ') + ') · sections', sectionIds.length,
-  '· decks', DECKS.map(d => d.id + ' ' + d.lessons.length + '/' + d.questions.length + '/' + d.cards.length + ' keys ' + d.keyPositions + ' longest ' + d.keyLongest).join(', ') || 'none', '· craft', craft.packets.length, '· runs', sims.runs.length, '· role-plays', sims.roleplays.length, '· workforce', workforce ? workforce.ref.map(r => r.k + ' ' + r.plan.join('') + ' ' + r.score.toFixed(1)).join(' ') : 'none', '· values checked', mc.n, '· bytes', Buffer.byteLength(out));
+  '· decks', DECKS.map(d => d.id + ' ' + d.lessons.length + '/' + d.questions.length + '/' + d.cards.length + ' keys ' + d.keyPositions + ' longest ' + d.keyLongest).join(', ') || 'none', '· craft', craft.packets.length, '· runs', sims.runs.length, '· role-plays', sims.roleplays.length, '· workforce', workforce ? workforce.ref.map(r => r.k + ' ' + r.plan.join('') + ' ' + r.score.toFixed(1)).join(' ') : 'none', '· merit', merit ? merit.ref.map(r => r.k + ' ' + r.plan.join('') + ' ' + r.score.toFixed(1)).join(' ') : 'none', '· values checked', mc.n, '· bytes', Buffer.byteLength(out));

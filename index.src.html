@@ -73,14 +73,15 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
 <script>const BANK = __BANK__;</script>
 <script>__STUDY_KIT__</script>
 <script>__WF_ENGINE__</script>
+<script>__MB_ENGINE__</script>
 <script>
 (function () {
   'use strict';
-  const K = window.StudyKit, WE = window.WF, app = document.getElementById('app');
+  const K = window.StudyKit, WE = window.WF, ME = window.MB, app = document.getElementById('app');
   const APP = 'bench-strength';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]));
   const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  const LANES = BANK.lanes, SECTIONS = BANK.sections, PLANNED = BANK.planned, DECKS = BANK.decks, WFB = BANK.workforce, WFD = WFB.data;
+  const LANES = BANK.lanes, SECTIONS = BANK.sections, PLANNED = BANK.planned, DECKS = BANK.decks, WFB = BANK.workforce, WFD = WFB.data, MBB = BANK.merit, MBD = MBB.data;
   const laneById = id => LANES.find(l => l.id === id);
   const deckById = id => DECKS.find(d => d.id === id);
   const QS = {}, LESSONS = {}, CARDS = {};
@@ -89,7 +90,7 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
   let SCREEN = 'home', VIEW = {}, SAMPLE = null;
 
   // ---- stores (study-kit's save helper): prefs, deck progress, the workforce sim. One document each under data/users/<uid>/.
-  const status = () => { for (const [id, st] of [['prefs-saved', prefs], ['deck-saved', decks], ['wf-saved', wf]]) { const el = document.getElementById(id); if (el && st) el.textContent = st.statusText(); } };
+  const status = () => { for (const [id, st] of [['prefs-saved', prefs], ['deck-saved', decks], ['wf-saved', wf], ['mb-saved', mb]]) { const el = document.getElementById(id); if (el && st) el.textContent = st.statusText(); } };
   const keep = ok => x => { const o = {}; if (!x || typeof x !== 'object') return o; for (const k in x) if (ok(k) && x[k] && typeof x[k] === 'object' && typeof x[k].ts === 'number') o[k] = JSON.parse(JSON.stringify(x[k])); return o; };
   const prefs = K.save.createStore({ localKey: APP + ':prefs:v1', doc: 'prefs', field: 'prefs', normalize: keep(k => k === 'lane' || k === 'levels'),
     onRemote() { if (SCREEN === 'home' || SCREEN === 'lane') host.keepScroll(); }, onStatus: () => status() });
@@ -98,7 +99,10 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
   // The workforce sim: the plan being built ('draft': ten digits), the last submitted plan and the best score.
   const wf = K.save.createStore({ localKey: APP + ':wf:v1', doc: 'wf', field: 'wf', normalize: keep(k => /^(draft|last|best)$/.test(k)),
     onRemote() { if (SCREEN === 'wf' || SCREEN === 'lane') host.keepScroll(); }, onStatus: () => status() });
-  prefs.loadLocal(); decks.loadLocal(); wf.loadLocal();
+  // The merit budget sim: the plan being built ('draft': six digits), the last submitted plan and the best score.
+  const mb = K.save.createStore({ localKey: APP + ':mb:v1', doc: 'mb', field: 'mb', normalize: keep(k => /^(draft|last|best)$/.test(k)),
+    onRemote() { if (SCREEN === 'mb' || SCREEN === 'lane') host.keepScroll(); }, onStatus: () => status() });
+  prefs.loadLocal(); decks.loadLocal(); wf.loadLocal(); mb.loadLocal();
 
   // ---- theme (this device only)
   const THEME_KEY = APP + ':theme';
@@ -321,7 +325,51 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
       '<article class="card prose" style="display:grid;gap:10px"><h2 class="ttl" style="font-size:18px">What the numbers say</h2>' + WFB.lesson.map(t => '<p>' + esc(t) + '</p>').join('') + readNext(WFB) + '</article>' +
       '<div class="row"><button class="btn btn-primary" data-act="wf-again">Try another plan</button><a class="btn" href="#lane-' + esc(simBack('#run-bnn-1')) + '">Back to the lane</a></div>' + foot() + '</main>';
   }
-  const SIMS = { '#run-bnn-1': { B: WFB, meta: () => wfMeta() } };
+  // ---- Merit and promotion budget (BNN-2, app-side engine math/merit.js; Phase 3b, approved Nov 30)
+  // A plan is six digits: a merit level per group (4), a promotion level and a pay-equity adjustment level.
+  const MB_RV = 1, mbCur = v => v && v.rv === MB_RV ? v : undefined, MB_BASE = () => ME.indexOfPlan(MBD, MBD.baseline);
+  const okMb = p => Array.isArray(p) && p.length === 6 && p.every((x, i) => x === Math.floor(x) && x >= 0 && x < ME.N[i]);
+  const mbDraft = () => { const d = mbCur(mb.get('draft')); return d && okMb(d.plan) ? d.plan.slice() : MB_BASE(); };
+  const mbSave = plan => mb.put('draft', { ts: Date.now(), rv: MB_RV, plan });
+  const pctTxt = x => (Math.round(x * 1000) / 10).toLocaleString('en-US') + '%';
+  const mbMeta = () => { const b = mbCur(mb.get('best')); return '4 groups · budget ' + usd(MBD.budget) + (b ? ' · best ' + b.score.toFixed(1) : ''); };
+  function renderMb() {
+    const last = mbCur(mb.get('last'));
+    if (VIEW.debrief && last && okMb(last.plan)) return renderMbDebrief(last);
+    const p = mbDraft(), r = ME.play(MBD, p), over = !r.within;
+    app.innerHTML = host.header(MBB.title, 'lane', simBack('#run-bnn-2'), 'Back to the lane', 'Draft') + '<main class="wrap" style="display:grid;gap:12px">' + briefCard(MBB) +
+      '<section aria-labelledby="mbl-h" class="card" style="display:grid;gap:8px"><div class="section-h"><h2 id="mbl-h">Your plan so far</h2></div>' +
+      statRow('mb-live', [['Spend', usd(r.pay)], ['Budget', usd(MBD.budget)], ['Expected leavers', (Math.round(r.leavers * 10) / 10).toLocaleString('en-US')], ['Gap left', r.gapLeft + ' points']]) +
+      '<p class="note" id="mb-budget">' + (over ? 'Over the budget by ' + usd(r.pay - MBD.budget) + '. A plan over the budget gets no score.' : usd(MBD.budget - r.pay) + ' of the budget left.') + '</p></section>' +
+      '<section aria-labelledby="mbg-h" style="display:grid;gap:8px"><div class="section-h"><h2 id="mbg-h">Merit by group</h2></div>' +
+      MBD.groups.map((g, i) => { const x = r.rows[i];
+        return '<div class="wq" id="mg-' + esc(g.id) + '"><div class="hd"><b>' + esc(g.name) + '</b><span class="amt">' + g.n + ' people</span></div>' +
+          '<span class="k">Chance of leaving ' + pctTxt(x.leave) + (x.promoted ? ' · ' + x.promoted + ' promoted' : '') + ' · raises ' + usd(x.cost) + '</span>' +
+          '<div class="choices" role="group" aria-label="Merit for ' + esc(g.name) + '">' + MBD.merit.map((v, j) => '<button class="tog" data-act="mb-merit" data-id="' + esc(g.id) + '" data-v="' + j + '" aria-pressed="' + (p[i] === j) + '">' + v + '%</button>').join('') + '</div></div>'; }).join('') + '</section>' +
+      '<section aria-labelledby="mbp-h" class="card" style="display:grid;gap:10px"><div class="section-h"><h2 id="mbp-h">Promotions and pay equity</h2></div>' +
+      '<h3 class="k">Promotions</h3><div class="choices" role="group" aria-label="Promotions">' + MBD.promo.map((v, j) => '<button class="tog" data-act="mb-promo" data-v="' + j + '" aria-pressed="' + (p[4] === j) + '">' + v + '</button>').join('') + '</div>' +
+      '<h3 class="k">Pay-equity adjustment</h3><div class="choices" role="group" aria-label="Pay-equity adjustment">' + MBD.gap.adjust.map((v, j) => '<button class="tog" data-act="mb-adj" data-v="' + j + '" aria-pressed="' + (p[5] === j) + '">' + ['None', 'Half', 'Full'][j] + ' (' + v + ' points)</button>').join('') + '</div></section>' +
+      '<section class="card" style="display:grid;gap:8px"><div class="row"><button class="btn btn-primary" data-act="mb-submit"' + (over ? ' disabled aria-disabled="true"' : '') + '>Submit this plan</button>' + (last ? '<button class="btn" data-act="mb-debrief">Last plan\'s debrief</button>' : '') + '<button class="btn btn-quiet" data-act="mb-reset">Start over</button></div>' +
+      '<p class="note" id="mb-saved">' + esc(mb.statusText()) + '</p></section>' + foot() + '</main>';
+  }
+  const MB_NAMES = { best: 'Best plan', flat: 'Best with the same merit for every group', hbLow: 'Best with high performers below market capped', noPromo: 'Best with no promotions', noEq: 'Best with no pay-equity adjustment', base: 'The same raise for everyone' };
+  const mbText = p => MBD.groups.map((g, i) => g.name + ' ' + MBD.merit[p[i]] + '%').join(', ') + '; ' + MBD.promo[p[4]] + ' promotions; gap closed ' + MBD.gap.adjust[p[5]] + ' of ' + MBD.gap.points + ' points';
+  function renderMbDebrief(last) {
+    const plan = last.plan, r = ME.play(MBD, plan), sc = ME.score(r, MBB.t0, MBB.tb), best = mbCur(mb.get('best')), B = ME.play(MBD, MBB.ref[0].plan);
+    const rows = [['You', r, sc]].concat(MBB.ref.map(x => [MB_NAMES[x.k], x, x.score])).sort((a, b) => b[2] - a[2]);
+    app.innerHTML = host.header('Debrief · ' + MBB.title, 'lane', simBack('#run-bnn-2'), 'Back to the lane', sc.toFixed(1)) + '<main class="wrap" style="display:grid;gap:12px">' +
+      '<section class="card" style="display:grid;gap:10px"><div class="row">' + draftChip(MBB) + '</div>' + statRow('mb-score', [['Your score', sc.toFixed(1)], ['Total cost', usd(r.total)], ['High performers expected to leave', (Math.round(r.critLeavers * 10) / 10).toLocaleString('en-US')], ['Your best so far', best ? best.score.toFixed(1) : '—']]) +
+      '<p class="note" id="mb-verdict">' + (sc >= 100 - 1e-9 ? 'You found the best plan.' : 'The best plan costs ' + usd(r.total - MBB.tb) + ' less. The same raise for everyone costs ' + usd(MBB.t0) + '.') + '</p></section>' +
+      '<section aria-labelledby="mbx-h"><div class="section-h"><h2 id="mbx-h">Group by group</h2><span class="hint">You against the best plan</span></div><div class="card scroll" style="padding:4px 8px"><table class="t" id="mb-groups"><thead><tr><th>Group</th><th>Your merit</th><th>Best merit</th><th>Your promoted</th><th>Best promoted</th></tr></thead><tbody>' +
+      MBD.groups.map((g, i) => '<tr><td>' + esc(g.name) + '</td><td>' + MBD.merit[plan[i]] + '%</td><td>' + MBD.merit[B.plan[i]] + '%</td><td>' + r.rows[i].promoted + '</td><td>' + B.rows[i].promoted + '</td></tr>').join('') +
+      '<tr><td>Pay-equity gap closed</td><td colspan="2">' + MBD.gap.adjust[plan[5]] + ' points</td><td colspan="2">' + MBD.gap.adjust[B.plan[5]] + ' points</td></tr></tbody></table></div></section>' +
+      '<section class="card scroll" style="padding:4px 8px"><table class="t" id="mb-compare"><thead><tr><th>Plan</th><th>Raises</th><th>Replacement</th><th>Gap left</th><th>Total</th><th>Score</th></tr></thead><tbody>' +
+      rows.map(x => { const q = x[1]; return '<tr' + (x[0] === 'You' ? ' style="font-weight:700"' : '') + '><td>' + esc(x[0]) + '</td><td>' + usd(q.pay) + '</td><td>' + usd(q.repl) + '</td><td>' + usd(q.pen) + '</td><td>' + usd(q.total) + '</td><td>' + x[2].toFixed(1) + '</td></tr>'; }).join('') + '</tbody></table>' +
+      '<ul class="src" style="margin:8px 0">' + MBB.ref.map(x => '<li><b>' + esc(MB_NAMES[x.k]) + ':</b> ' + esc(mbText(x.plan)) + '</li>').join('') + '</ul></section>' +
+      '<article class="card prose" style="display:grid;gap:10px"><h2 class="ttl" style="font-size:18px">What the numbers say</h2>' + MBB.lesson.map(t => '<p>' + esc(t) + '</p>').join('') + readNext(MBB) + '</article>' +
+      '<div class="row"><button class="btn btn-primary" data-act="mb-again">Try another plan</button><a class="btn" href="#lane-' + esc(simBack('#run-bnn-2')) + '">Back to the lane</a></div>' + foot() + '</main>';
+  }
+  const SIMS = { '#run-bnn-1': { B: WFB, meta: () => wfMeta() }, '#run-bnn-2': { B: MBB, meta: () => mbMeta() } };
 
   function foot() {
     const t = theme();
@@ -329,7 +377,7 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
       '<p>Engines: study-kit ' + esc(BANK.kitVersion) + '. Claude grading and role-plays work when this page is open in Claude; everything else works without it.</p></footer>';
   }
 
-  const SCREENS = Object.assign({ home: renderHome, lane: renderLane, deck: renderDeck, lesson: renderLesson, practice: renderPractice, cards: renderCards, wf: renderWf }, craft.screens, sims.screens);
+  const SCREENS = Object.assign({ home: renderHome, lane: renderLane, deck: renderDeck, lesson: renderLesson, practice: renderPractice, cards: renderCards, wf: renderWf, mb: renderMb }, craft.screens, sims.screens);
   const ACT = Object.assign({
     home() { history.replaceState(null, '', location.pathname + location.search); host.go('home', {}); },
     lane(t) { const l = laneById(t.dataset.id); if (!l || !l.active) return; prefs.put('lane', { ts: Date.now(), v: l.id }); history.replaceState(null, '', '#lane-' + l.id); host.go('lane', { id: l.id }); },
@@ -355,7 +403,16 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
       if (!b || sc > b.score) wf.put('best', { ts: Date.now(), rv: WF_RV, score: sc }); host.go('wf', { debrief: true }); },
     'wf-reset'() { host.confirm('Start over?', 'Every quarter goes back to no hires and no contractors, with no programs.', 'Start over', () => { wfSave(NONE10.slice()); host.go('wf', {}); }); },
     'wf-debrief'() { host.go('wf', { debrief: true }); },
-    'wf-again'() { host.go('wf', {}); }
+    'wf-again'() { host.go('wf', {}); },
+    'mb-merit'(t) { const p = mbDraft(), i = MBD.groups.findIndex(g => g.id === t.dataset.id), v = +t.dataset.v; if (i === -1 || !(v >= 0 && v < ME.N[i])) return; p[i] = v; mbSave(p); host.keepScroll(); },
+    'mb-promo'(t) { const p = mbDraft(), v = +t.dataset.v; if (!(v >= 0 && v < ME.N[4])) return; p[4] = v; mbSave(p); host.keepScroll(); },
+    'mb-adj'(t) { const p = mbDraft(), v = +t.dataset.v; if (!(v >= 0 && v < ME.N[5])) return; p[5] = v; mbSave(p); host.keepScroll(); },
+    'mb-submit'() { const p = mbDraft(), r = ME.play(MBD, p); if (!r.within) return host.toast('Over the budget. Change the plan first.');
+      const sc = ME.score(r, MBB.t0, MBB.tb), b = mbCur(mb.get('best')); mb.put('last', { ts: Date.now(), rv: MB_RV, plan: p });
+      if (!b || sc > b.score) mb.put('best', { ts: Date.now(), rv: MB_RV, score: sc }); host.go('mb', { debrief: true }); },
+    'mb-reset'() { host.confirm('Start over?', 'Every group goes back to the same raise, with no promotions and no adjustment.', 'Start over', () => { mbSave(MB_BASE()); host.go('mb', {}); }); },
+    'mb-debrief'() { host.go('mb', { debrief: true }); },
+    'mb-again'() { host.go('mb', {}); }
   }, craft.actions, sims.actions);
   function render() { (SCREENS[SCREEN] || renderHome)(); }
 
@@ -368,6 +425,7 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
     if ((m = /^#practice-([a-z0-9-]+)$/.exec(h || '')) && deckById(m[1])) { const d = deckById(m[1]); host.go('practice', { deck: d.id, ids: practiceSet(d), i: 0, picks: {} }); return true; }
     if ((m = /^#lesson-([a-z][a-z0-9]*-\d+)$/.exec(h || '')) && LESSONS[m[1]]) { host.go('lesson', { id: m[1] }); return true; }
     if (h === '#run-bnn-1') { host.go('wf', {}); return true; }
+    if (h === '#run-bnn-2') { host.go('mb', {}); return true; }
     return craft.route(h) || sims.route(h);
   }
   document.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (!t || t.disabled) return; const fn = ACT[t.dataset.act]; if (fn) fn(t, e); });
@@ -386,10 +444,10 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
     try { const fn = await C.use('sample'); if (typeof fn === 'function') { SAMPLE = fn; if (SCREEN !== 'home' && SCREEN !== 'lane') host.keepScroll(); } } catch (e) { /* not granted */ }
     try {
       const db = await C.use('db'), user = await C.use('user'), uid = user && await user.id();
-      if (db && uid) { prefs.attach(db, uid); decks.attach(db, uid); wf.attach(db, uid); craft.attach(db, uid); sims.attach(db, uid); if (SCREEN === 'home' || SCREEN === 'lane') host.keepScroll(); }
+      if (db && uid) { prefs.attach(db, uid); decks.attach(db, uid); wf.attach(db, uid); mb.attach(db, uid); craft.attach(db, uid); sims.attach(db, uid); if (SCREEN === 'home' || SCREEN === 'lane') host.keepScroll(); }
     } catch (e) { /* saved on this device only */ }
   })();
-  window.__bn = { craft, sims, prefs, decks, wf, host };
+  window.__bn = { craft, sims, prefs, decks, wf, mb, host };
 })();
 </script>
 </body>
