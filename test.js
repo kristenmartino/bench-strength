@@ -24,7 +24,7 @@ const URL = 'file://' + file;
 const BANK = JSON.parse(/const BANK = (.*?);<\/script>/s.exec(html)[1]);
 const WFB = BANK.workforce, WFD = WFB.data, WF_REFS = WE.refs(WFD), REF = k => WFB.ref.find(x => x.k === k);
 const MBB = BANK.merit, MBD = MBB.data, MB_REFS = ME.refs(MBD), MREF = k => MBB.ref.find(x => x.k === k);
-const OUTLINE = { pph1: [5, 12, 10], peq1: [5, 12, 10], inc1: [4, 10, 8], ben1: [4, 10, 8], eqp1: [4, 10, 8], tac1: [5, 12, 10], pfm1: [5, 12, 10], lds1: [5, 12, 10], mob1: [4, 10, 8], eng1: [4, 10, 8], hom1: [5, 12, 10], ogd1: [5, 12, 10], wfp1: [5, 12, 10], hbc1: [4, 10, 8], bcc1: [5, 12, 10], prk1: [4, 10, 8], mar1: [5, 12, 10], chr1: [4, 10, 8] };
+const OUTLINE = { chm1: [5, 12, 10], elr1: [5, 12, 10], wpi1: [4, 10, 8], hyb1: [4, 10, 8], pph1: [5, 12, 10], peq1: [5, 12, 10], inc1: [4, 10, 8], ben1: [4, 10, 8], eqp1: [4, 10, 8], tac1: [5, 12, 10], pfm1: [5, 12, 10], lds1: [5, 12, 10], mob1: [4, 10, 8], eng1: [4, 10, 8], hom1: [5, 12, 10], ogd1: [5, 12, 10], wfp1: [5, 12, 10], hbc1: [4, 10, 8], bcc1: [5, 12, 10], prk1: [4, 10, 8], mar1: [5, 12, 10], chr1: [4, 10, 8] };
 const BARE = t => /\b(CDO|CRO|CPO|CCO)\b/.test(String(t).replace(/\((CDO|CRO|CPO|CCO)\)/g, ''));
 const NO_NATIVE = () => { for (const k of ['alert', 'confirm', 'prompt']) window[k] = () => { throw new Error('native ' + k + ' called'); }; };
 
@@ -172,7 +172,7 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     ok(BANK.craft.length === 0 && BANK.runs.length === 0 && BANK.roleplays.length === 0, 'Phase 1: no Craft packets or role-plays yet');
     await go(page, '#lane-people-and-change', '.planrow');
     ok((await page.locator('.secrow[id]').evaluateAll(r => r.map(x => x.id))).join() === secIds('people-and-change'), 'People and change sections and ids: ' + (secIds('people-and-change') || 'none until the decks are switched on'));
-    ok(BANK.decks.length === 0 || secIds('people-and-change') === 'people-and-change-org-design', 'with the decks switched on, the People and change lane holds the org design deck');
+    ok(BANK.decks.length === 0 || secIds('people-and-change') === ['org-design', 'change', 'labor-relations', 'investigations', 'hybrid'].map(x => 'people-and-change-' + x).join(), 'with the decks switched on, the People and change lane holds the org design deck');
     ok(!BARE(await page.locator('main').textContent()), 'no bare colliding acronyms on the People and change lane');
     await go(page, '#lane-talent', '.secrow');
     ok((await page.locator('.secrow[id]').evaluateAll(r => r.map(x => x.id))).join() === ['acquisition', 'performance', 'succession', 'mobility', 'engagement'].map(x => 'talent-' + x).join(), 'Talent sections and ids in the approved order');

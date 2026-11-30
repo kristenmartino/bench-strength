@@ -71,7 +71,8 @@ const BLOOM = ['Remember', 'Understand', 'Apply', 'Analyze', 'Evaluate', 'Create
 const OUTLINE = { hom1: { counts: [3, 3, 2, 2, 2], cards: 10 }, ogd1: { counts: [3, 3, 2, 2, 2], cards: 10 },
   wfp1: { counts: [3, 3, 2, 2, 2], cards: 10 }, hbc1: { counts: [3, 3, 2, 2], cards: 8 }, bcc1: { counts: [3, 3, 2, 2, 2], cards: 10 }, prk1: { counts: [3, 3, 2, 2], cards: 8 }, mar1: { counts: [3, 3, 2, 2, 2], cards: 10 }, chr1: { counts: [3, 3, 2, 2], cards: 8 },
   tac1: { counts: [3, 3, 2, 2, 2], cards: 10 }, pfm1: { counts: [3, 3, 2, 2, 2], cards: 10 }, lds1: { counts: [3, 3, 2, 2, 2], cards: 10 }, mob1: { counts: [3, 3, 2, 2], cards: 8 }, eng1: { counts: [3, 3, 2, 2], cards: 8 },
-  pph1: { counts: [3, 3, 2, 2, 2], cards: 10 }, peq1: { counts: [3, 3, 2, 2, 2], cards: 10 }, inc1: { counts: [3, 3, 2, 2], cards: 8 }, ben1: { counts: [3, 3, 2, 2], cards: 8 }, eqp1: { counts: [3, 3, 2, 2], cards: 8 } };
+  pph1: { counts: [3, 3, 2, 2, 2], cards: 10 }, peq1: { counts: [3, 3, 2, 2, 2], cards: 10 }, inc1: { counts: [3, 3, 2, 2], cards: 8 }, ben1: { counts: [3, 3, 2, 2], cards: 8 }, eqp1: { counts: [3, 3, 2, 2], cards: 8 },
+  chm1: { counts: [3, 3, 2, 2, 2], cards: 10 }, elr1: { counts: [3, 3, 2, 2, 2], cards: 10 }, wpi1: { counts: [3, 3, 2, 2], cards: 8 }, hyb1: { counts: [3, 3, 2, 2], cards: 8 } };
 const TIER = /\([^()]*\b(Read|Relayed|Inferred|Computed)\b[^()]*\)\s*$/;
 const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
 const outLink = k => { if (!OUT[k]) { errors.push('unknown outside link ' + k); return null; } return OUT[k]; };

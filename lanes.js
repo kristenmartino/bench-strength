@@ -21,7 +21,7 @@ module.exports = {
       blurb: 'Org design, spans and layers, change management, employee relations and labor, workplace investigations, hybrid work and policy. Not legal advice.' }
   ],
   // Built sections, by lane. Section ids are link ids (lane-section) and never change once published. Phase 1 sections
-  // approved Nov 30 (claude/bench-strength-phase1-proposal.md); Phase 2 sections approved Nov 30 (claude/bench-strength-phase2-proposal.md); Phase 3 sections approved Nov 30 (claude/bench-strength-phase3-proposal.md).
+  // approved Nov 30 (claude/bench-strength-phase1-proposal.md); Phase 2 sections approved Nov 30 (claude/bench-strength-phase2-proposal.md); Phase 3 sections approved Nov 30 (claude/bench-strength-phase3-proposal.md); Phase 4a sections approved Nov 30 (claude/bench-strength-phase4-proposal.md).
   sections: {
     'chief-human-resources-officer': [
       { id: 'operating-model', title: 'The HR operating model', kind: 'Deck', deck: 'hom1', phase: 1 },
@@ -49,18 +49,27 @@ module.exports = {
       { id: 'merit-sim', title: 'Merit and promotion budget', kind: 'Simulation', route: '#run-bnn-2', phase: 3 }
     ],
     'people-and-change': [
-      { id: 'org-design', title: 'Org design, spans and layers', kind: 'Deck', deck: 'ogd1', phase: 1 }
+      { id: 'org-design', title: 'Org design, spans and layers', kind: 'Deck', deck: 'ogd1', phase: 1 },
+      { id: 'change', title: 'Change management', kind: 'Deck', deck: 'chm1', phase: 4 },
+      { id: 'labor-relations', title: 'Employee and labor relations', kind: 'Deck', deck: 'elr1', phase: 4 },
+      { id: 'investigations', title: 'Workplace investigations and conduct', kind: 'Deck', deck: 'wpi1', phase: 4 },
+      { id: 'hybrid', title: 'Hybrid work and workplace policy', kind: 'Deck', deck: 'hyb1', phase: 4 }
     ]
   },
   // Planned topics shown on a lane screen until they are built. Text only: no link ids. From the plan's lanes and phases
   // (Read, claude/people-app-plan.md). Phase 1 is the approved taster; its outline comes next.
   planned: {
-    'chief-human-resources-officer': [],
-    'talent': [],
-    'total-rewards': [],
+    'chief-human-resources-officer': [
+      { title: 'SHRM-SCP-shaped timed mock on a held-out pool; Craft packets', kind: 'Practice', phase: 4 }
+    ],
+    'talent': [
+      { title: 'Role-play: a CEO who wants to skip the performance process', kind: 'Practice', phase: 4 }
+    ],
+    'total-rewards': [
+      { title: 'Craft packet on a pay equity audit; role-plays on pay', kind: 'Practice', phase: 4 }
+    ],
     'people-and-change': [
-      { title: 'Change management, employee relations and labor, investigations, hybrid work', kind: 'Decks', phase: 4 },
-      { title: 'SHRM-SCP-shaped decks with a timed mock; Craft packets and role-plays', kind: 'Practice', phase: 4 }
+      { title: 'Craft packet on a restructuring and a role-play with a union or works council representative', kind: 'Practice', phase: 4 }
     ]
   },
   exam: {}
