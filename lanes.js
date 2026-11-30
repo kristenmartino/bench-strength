@@ -21,11 +21,17 @@ module.exports = {
       blurb: 'Org design, spans and layers, change management, employee relations and labor, workplace investigations, hybrid work and policy. Not legal advice.' }
   ],
   // Built sections, by lane. Section ids are link ids (lane-section) and never change once published. Phase 1 sections
-  // approved Nov 30 (claude/bench-strength-phase1-proposal.md).
+  // approved Nov 30 (claude/bench-strength-phase1-proposal.md); Phase 2 sections approved Nov 30 (claude/bench-strength-phase2-proposal.md).
   sections: {
     'chief-human-resources-officer': [
       { id: 'operating-model', title: 'The HR operating model', kind: 'Deck', deck: 'hom1', phase: 1 },
-      { id: 'workforce-sim', title: 'Workforce plan', kind: 'Simulation', route: '#run-bnn-1', phase: 1 }
+      { id: 'workforce-sim', title: 'Workforce plan', kind: 'Simulation', route: '#run-bnn-1', phase: 1 },
+      { id: 'workforce-planning', title: 'Workforce planning and talent strategy', kind: 'Deck', deck: 'wfp1', phase: 2 },
+      { id: 'budget', title: 'The HR budget and the people business case', kind: 'Deck', deck: 'hbc1', phase: 2 },
+      { id: 'board', title: 'The board and its compensation committee', kind: 'Deck', deck: 'bcc1', phase: 2 },
+      { id: 'people-risk', title: 'People risk', kind: 'Deck', deck: 'prk1', phase: 2 },
+      { id: 'mergers', title: 'The people side of mergers and restructuring', kind: 'Deck', deck: 'mar1', phase: 2 },
+      { id: 'c-suite', title: 'The Chief Human Resources Officer in the C-suite', kind: 'Deck', deck: 'chr1', phase: 2 }
     ],
     'people-and-change': [
       { id: 'org-design', title: 'Org design, spans and layers', kind: 'Deck', deck: 'ogd1', phase: 1 }
@@ -34,9 +40,7 @@ module.exports = {
   // Planned topics shown on a lane screen until they are built. Text only: no link ids. From the plan's lanes and phases
   // (Read, claude/people-app-plan.md). Phase 1 is the approved taster; its outline comes next.
   planned: {
-    'chief-human-resources-officer': [
-      { title: 'The chair, workforce planning, the HR budget and technology, the board and compensation committee, people risk, mergers and restructuring', kind: 'Decks', phase: 2 }
-    ],
+    'chief-human-resources-officer': [],
     'talent': [
       { title: 'Talent acquisition, performance, leadership development and succession, mobility and skills, engagement and retention', kind: 'Decks', phase: 3 }
     ],

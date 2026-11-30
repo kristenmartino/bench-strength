@@ -16,11 +16,23 @@ module.exports = {
   'br-om-4': ['Blast Radius: Application and vendor inventory (om-4)', BR + '#lesson-om-4'],
   'br-om-5': ['Blast Radius: Paying for IT: showback and chargeback (om-5)', BR + '#lesson-om-5'],
   'br-om-6': ['Blast Radius: Choosing and changing the model (om-6)', BR + '#lesson-om-6'],
+  'br-bd-1': ['Blast Radius: Oversight and management: what the board needs from you (bd-1)', BR + '#lesson-bd-1'],
+  'br-bd-3': ['Blast Radius: The quarterly board update (bd-3)', BR + '#lesson-bd-3'],
+  'br-bd-5': ['Blast Radius: Budget defense (bd-5)', BR + '#lesson-bd-5'],
+  'br-pc-6': ['Blast Radius: Communicating job impact (pc-6)', BR + '#lesson-pc-6'],
   'br-pc-1': ['Blast Radius: Org design for technology functions (pc-1)', BR + '#lesson-pc-1'],
   'br-pc-2': ['Blast Radius: Hiring, levelling and career ladders (pc-2)', BR + '#lesson-pc-2'],
   // Run Rate lessons (ids Read in kristenmartino/run-rate at 9130d4e, Nov 30; router accepts #lesson-<id>).
+  'rr-tq1-2': ['Run Rate: Ramp, attrition and ramped-rep equivalents (tq1-2)', RR + '#lesson-tq1-2'],
   'rr-og1-1': ['Run Rate: Who reports to the Chief Revenue Officer (og1-1)', RR + '#lesson-og1-1'],
   'rr-og1-2': ['Run Rate: Span of control for first-line and second-line managers (og1-2)', RR + '#lesson-og1-2'],
+  // Due Diligence lessons (ids Read in kristenmartino/due-diligence at f72be1f, Nov 30; router accepts #lesson-<id>).
+  'dd-rap1-3': ['Due Diligence: The risk register, likelihood-times-impact scoring and heat maps (rap1-3)', DD + '#lesson-rap1-3'],
+  'dd-rcu1-1': ['Due Diligence: What risk culture means (rcu1-1)', DD + '#lesson-rcu1-1'],
+  'dd-rcu1-2': ['Due Diligence: Incentives and risk taking: compensation, malus and clawback (rcu1-2)', DD + '#lesson-rcu1-2'],
+  'dd-rcu1-4': ['Due Diligence: Measuring culture: surveys, behavioral indicators and their limits (rcu1-4)', DD + '#lesson-rcu1-4'],
+  // Going Concern decks (deck id "ma" Read in going-concern published-ids.json at e515eab, Nov 30; route #deck-<id> as linked by North Star).
+  'gc-ma': ['Going Concern: Management accounting deck (budgeting and variances)', GC + '#deck-ma'],
   // North Star lessons (ids Read in kristenmartino/north-star at 9cc48d7, Nov 30; router accepts #lesson-<id>).
   'ns-pog1-1': ['North Star: Scope at each level, from product manager to Chief Product Officer (pog1-1)', NS + '#lesson-pog1-1'],
   'ns-pog1-2': ['North Star: Team topology: by customer, by journey or by platform (pog1-2)', NS + '#lesson-pog1-2']
