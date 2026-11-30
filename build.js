@@ -37,7 +37,7 @@ for (const ln of L.lanes) {
   for (const t of [ln.name, ln.short, ln.blurb]) if (bareAcronym(t)) errors.push('lane ' + ln.id + ': bare colliding acronym in "' + t + '"');
 }
 if (laneIds.join() !== ORDER) errors.push('lanes are ' + ORDER + ' in that order (got ' + laneIds.join() + ')');
-if (L.lanes.filter(l => l.active).map(l => l.id).join() !== 'chief-human-resources-officer,people-and-change') errors.push('Phase 1: the Chief Human Resources Officer and People and change lanes are open');
+if (L.lanes.filter(l => l.active).map(l => l.id).join() !== 'chief-human-resources-officer,talent,people-and-change') errors.push('Phase 3a: the Chief Human Resources Officer, Talent and People and change lanes are open');
 const levelIds = (L.levels || []).map(l => l.id);
 if (levelIds.join() !== 'director,vp,c-level') errors.push('levels are director, vp, c-level');
 const badLevels = v => !Array.isArray(v) || !v.length || v.some(x => levelIds.indexOf(x) === -1);
@@ -69,7 +69,8 @@ const fill = (s, w) => { try { String(s).replace(/\{\{([a-z0-9.]+)(?:\|([^}]+))?
 const BLOOM = ['Remember', 'Understand', 'Apply', 'Analyze', 'Evaluate', 'Create'];
 // Phase 1 outline approved Nov 30 (claude/bench-strength-phase1-proposal.md): hom1 5 lessons / 12 questions / 10 cards; ogd1 the same.
 const OUTLINE = { hom1: { counts: [3, 3, 2, 2, 2], cards: 10 }, ogd1: { counts: [3, 3, 2, 2, 2], cards: 10 },
-  wfp1: { counts: [3, 3, 2, 2, 2], cards: 10 }, hbc1: { counts: [3, 3, 2, 2], cards: 8 }, bcc1: { counts: [3, 3, 2, 2, 2], cards: 10 }, prk1: { counts: [3, 3, 2, 2], cards: 8 }, mar1: { counts: [3, 3, 2, 2, 2], cards: 10 }, chr1: { counts: [3, 3, 2, 2], cards: 8 } };
+  wfp1: { counts: [3, 3, 2, 2, 2], cards: 10 }, hbc1: { counts: [3, 3, 2, 2], cards: 8 }, bcc1: { counts: [3, 3, 2, 2, 2], cards: 10 }, prk1: { counts: [3, 3, 2, 2], cards: 8 }, mar1: { counts: [3, 3, 2, 2, 2], cards: 10 }, chr1: { counts: [3, 3, 2, 2], cards: 8 },
+  tac1: { counts: [3, 3, 2, 2, 2], cards: 10 }, pfm1: { counts: [3, 3, 2, 2, 2], cards: 10 }, lds1: { counts: [3, 3, 2, 2, 2], cards: 10 }, mob1: { counts: [3, 3, 2, 2], cards: 8 }, eng1: { counts: [3, 3, 2, 2], cards: 8 } };
 const TIER = /\([^()]*\b(Read|Relayed|Inferred|Computed)\b[^()]*\)\s*$/;
 const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
 const outLink = k => { if (!OUT[k]) { errors.push('unknown outside link ' + k); return null; } return OUT[k]; };
