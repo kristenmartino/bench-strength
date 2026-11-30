@@ -15,7 +15,7 @@ module.exports = {
       blurb: 'The chair and the HR operating model, workforce planning, the HR budget and technology, the board and its compensation committee, people risk, mergers and restructuring.' },
     { id: 'talent', name: 'Talent', short: 'Talent', active: true, leveled: true, color: '--s-aqua',
       blurb: 'Talent acquisition and employer brand, performance management, leadership development and succession, internal mobility and skills, engagement and retention.' },
-    { id: 'total-rewards', name: 'Total rewards', short: 'Total rewards', active: false, leveled: true, color: '--s-lime',
+    { id: 'total-rewards', name: 'Total rewards', short: 'Total rewards', active: true, leveled: true, color: '--s-lime',
       blurb: 'Pay philosophy and structures, pay equity and transparency, incentive design, benefits strategy and cost, equity and executive pay. Not legal advice.' },
     { id: 'people-and-change', name: 'People and change', short: 'People and change', active: true, leveled: true, color: '--s-lilac',
       blurb: 'Org design, spans and layers, change management, employee relations and labor, workplace investigations, hybrid work and policy. Not legal advice.' }
@@ -40,6 +40,14 @@ module.exports = {
       { id: 'mobility', title: 'Internal mobility, skills and careers', kind: 'Deck', deck: 'mob1', phase: 3 },
       { id: 'engagement', title: 'Engagement, retention and culture measurement', kind: 'Deck', deck: 'eng1', phase: 3 }
     ],
+    'total-rewards': [
+      { id: 'structures', title: 'Pay philosophy and structures', kind: 'Deck', deck: 'pph1', phase: 3 },
+      { id: 'pay-equity', title: 'Pay equity and pay transparency', kind: 'Deck', deck: 'peq1', phase: 3 },
+      { id: 'incentives', title: 'Incentive design', kind: 'Deck', deck: 'inc1', phase: 3 },
+      { id: 'benefits', title: 'Benefits strategy and cost', kind: 'Deck', deck: 'ben1', phase: 3 },
+      { id: 'equity', title: 'Broad-based equity and long-term incentives', kind: 'Deck', deck: 'eqp1', phase: 3 },
+      { id: 'merit-sim', title: 'Merit and promotion budget', kind: 'Simulation', route: '#run-bnn-2', phase: 3 }
+    ],
     'people-and-change': [
       { id: 'org-design', title: 'Org design, spans and layers', kind: 'Deck', deck: 'ogd1', phase: 1 }
     ]
@@ -49,10 +57,7 @@ module.exports = {
   planned: {
     'chief-human-resources-officer': [],
     'talent': [],
-    'total-rewards': [
-      { title: 'Pay structures, pay equity and transparency, incentives, benefits, executive pay', kind: 'Decks', phase: 3 },
-      { title: 'Merit and promotion budget', kind: 'Simulation', phase: 3 }
-    ],
+    'total-rewards': [],
     'people-and-change': [
       { title: 'Change management, employee relations and labor, investigations, hybrid work', kind: 'Decks', phase: 4 },
       { title: 'SHRM-SCP-shaped decks with a timed mock; Craft packets and role-plays', kind: 'Practice', phase: 4 }

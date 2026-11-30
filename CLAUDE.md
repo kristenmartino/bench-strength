@@ -35,6 +35,13 @@ People leadership study app: the Chief Human Resources Officer chair, with Talen
 - Link added: Run Rate dv1-5.
 - Blind check record: `docs/blind-check-phase3a.md`.
 
+## Content (Phase 3b, Draft): the Total rewards lane and the merit budget sim
+- Same approved outline (`claude/bench-strength-phase3-proposal.md`).
+- Decks: `content/pph1.js` pay philosophy and structures; `peq1.js` pay equity and pay transparency (not legal advice); `inc1.js` incentive design; `ben1.js` benefits strategy and cost; `eqp1.js` broad-based equity and long-term incentives. Sections `total-rewards-structures`, `-pay-equity`, `-incentives`, `-benefits`, `-equity`, `-merit-sim`.
+- The merit and promotion budget sim BNN-2 (`#run-bnn-2`): Corvane Software, four groups (high performers below market, at market, solid, low), merit 0/1/2/3/4/6%, promotions 0/8/16/24, pay-equity adjustment none/half/full, budget equal to a 3% raise for everyone. Data `data/merit.json`, engine `math/merit.js` (group by group), twin `math/merit.py` (promotions one by one, exact fractions); `math/check.js` compares all 7,668 within-budget plans of 15,552 on every build. Score 100 × (cost of the across-the-board plan − total cost) ÷ (that − best total cost). Saved in `mb`.
+- Links added: Run Rate ic1-1, ic1-5 and RTN-3.
+- Blind check record: `docs/blind-check-phase3b.md`.
+
 ## Build and test
 ```sh
 node build.js        # build/index.html

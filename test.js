@@ -12,7 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = (() => { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const { overflow, shell, WIDTHS, SCHEMES } = require('./vendor/study-kit/widths.js');
-const WE = require('./math/workforce.js');
+const WE = require('./math/workforce.js'), ME = require('./math/merit.js');
 
 const SCRATCH = process.env.SCRATCH || require('os').tmpdir();
 // claude.ai serves the artifact body inside its own document; shell() reproduces that wrapper.
@@ -23,7 +23,8 @@ fs.writeFileSync(file, shell(body));
 const URL = 'file://' + file;
 const BANK = JSON.parse(/const BANK = (.*?);<\/script>/s.exec(html)[1]);
 const WFB = BANK.workforce, WFD = WFB.data, WF_REFS = WE.refs(WFD), REF = k => WFB.ref.find(x => x.k === k);
-const OUTLINE = { tac1: [5, 12, 10], pfm1: [5, 12, 10], lds1: [5, 12, 10], mob1: [4, 10, 8], eng1: [4, 10, 8], hom1: [5, 12, 10], ogd1: [5, 12, 10], wfp1: [5, 12, 10], hbc1: [4, 10, 8], bcc1: [5, 12, 10], prk1: [4, 10, 8], mar1: [5, 12, 10], chr1: [4, 10, 8] };
+const MBB = BANK.merit, MBD = MBB.data, MB_REFS = ME.refs(MBD), MREF = k => MBB.ref.find(x => x.k === k);
+const OUTLINE = { pph1: [5, 12, 10], peq1: [5, 12, 10], inc1: [4, 10, 8], ben1: [4, 10, 8], eqp1: [4, 10, 8], tac1: [5, 12, 10], pfm1: [5, 12, 10], lds1: [5, 12, 10], mob1: [4, 10, 8], eng1: [4, 10, 8], hom1: [5, 12, 10], ogd1: [5, 12, 10], wfp1: [5, 12, 10], hbc1: [4, 10, 8], bcc1: [5, 12, 10], prk1: [4, 10, 8], mar1: [5, 12, 10], chr1: [4, 10, 8] };
 const BARE = t => /\b(CDO|CRO|CPO|CCO)\b/.test(String(t).replace(/\((CDO|CRO|CPO|CCO)\)/g, ''));
 const NO_NATIVE = () => { for (const k of ['alert', 'confirm', 'prompt']) window[k] = () => { throw new Error('native ' + k + ' called'); }; };
 
@@ -67,6 +68,17 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     return (await page.locator('#wf-score .v').first().textContent()).trim();
   };
 
+  const playMb = async (page, plan, opts) => {
+    await go(page, '', '.lanebtn'); await go(page, '#run-bnn-2', '#mg-hb');
+    for (let i = 0; i < 4; i++) await page.locator('[data-act="mb-merit"][data-id="' + MBD.groups[i].id + '"][data-v="' + plan[i] + '"]').click();
+    await page.locator('[data-act="mb-promo"][data-v="' + plan[4] + '"]').click(); await page.locator('[data-act="mb-adj"][data-v="' + plan[5] + '"]').click();
+    if (opts && opts.reload) { await page.reload(); await page.waitForSelector('#mg-hb');
+      const got = await page.evaluate(() => ['mb-merit', 'mb-promo', 'mb-adj'].map(a => Array.from(document.querySelectorAll('[data-act="' + a + '"][aria-pressed="true"]')).map(x => x.dataset.v).join('')).join(''));
+      ok(got === plan.join(''), 'merit: a reload keeps every choice (' + got + ')'); }
+    await act(page, 'mb-submit'); await page.waitForSelector('#mb-score');
+    return (await page.locator('#mb-score .v').first().textContent()).trim();
+  };
+
   // ---- 1. every screen, every width, both themes (system scheme and the forced opposite theme)
   const lessonIds = [].concat(...BANK.decks.map(d => d.lessons.map(l => l.id)));
   for (const w of WIDTHS) for (const scheme of SCHEMES) {
@@ -75,6 +87,7 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     await go(page, '', '.lanebtn'); await fit(page, tag + ' home');
     await go(page, '#lane-chief-human-resources-officer', '.secrow'); await fit(page, tag + ' Chief Human Resources Officer lane');
     await go(page, '#lane-talent', '.secrow'); await fit(page, tag + ' Talent lane');
+    await go(page, '#lane-total-rewards', '.secrow'); await fit(page, tag + ' Total rewards lane');
     await go(page, '#lane-people-and-change', '.secrow'); await fit(page, tag + ' People and change lane');
     await page.evaluate(() => window.__bn.host.confirm('Abandon this run?', 'Your choices so far are discarded.', 'Abandon', () => {}));
     await page.waitForSelector('.cfm'); await fit(page, tag + ' confirm dialog');
@@ -88,12 +101,14 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     }
     for (const id of lessonIds) { await go(page, '#lesson-' + id, '.prose'); if (await page.locator('.opt').count()) await page.locator('.opt').first().click(); await fit(page, tag + ' lesson ' + id); }
     await go(page, '#run-bnn-1', '.wq'); await fit(page, tag + ' workforce plan');
+    await go(page, '#run-bnn-2', '#mg-hb'); await fit(page, tag + ' merit budget');
+    await playMb(page, MREF('best').plan); await fit(page, tag + ' merit debrief');
     await playPlan(page, REF('best').plan); await fit(page, tag + ' workforce debrief');
     await go(page, '', '.lanebtn');
     await act(page, 'theme', scheme === 'dark' ? 'light' : 'dark');
     ok(await page.evaluate(() => document.documentElement.getAttribute('data-theme')) === (scheme === 'dark' ? 'light' : 'dark'), tag + ' theme switch sets data-theme');
     await fit(page, tag + ' home, forced other theme');
-    for (const h of ['#lane-chief-human-resources-officer', '#lane-people-and-change', '#run-bnn-1'].concat(BANK.decks.map(d => '#deck-' + d.id), lessonIds.slice(0, 2).map(id => '#lesson-' + id))) { await go(page, h); await fit(page, tag + ' forced other theme ' + h); }
+    for (const h of ['#lane-chief-human-resources-officer', '#lane-talent', '#lane-total-rewards', '#lane-people-and-change', '#run-bnn-1', '#run-bnn-2'].concat(BANK.decks.map(d => '#deck-' + d.id), lessonIds.slice(0, 2).map(id => '#lesson-' + id))) { await go(page, h); await fit(page, tag + ' forced other theme ' + h); }
     await go(page, '#run-bnn-1', '[data-act="wf-debrief"]'); await act(page, 'wf-debrief'); await page.waitForSelector('#wf-score'); await fit(page, tag + ' workforce debrief, forced other theme');
     await ctx.close();
   }
@@ -105,16 +120,14 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     ok(/Bench Strength/.test(await page.locator('.brand').textContent()), 'brand reads Bench Strength');
     const lanes = await page.locator('.lanebtn').evaluateAll(b => b.map(x => ({ id: x.dataset.id, off: x.disabled, t: x.textContent })));
     ok(lanes.map(l => l.id).join() === 'chief-human-resources-officer,talent,total-rewards,people-and-change', 'lane order ' + lanes.map(l => l.id).join());
-    ok(lanes.filter(l => !l.off).map(l => l.id).join() === 'chief-human-resources-officer,talent,people-and-change', 'Phase 3a: the Chief Human Resources Officer, Talent and People and change lanes are open');
-    ok(lanes.filter(l => l.off).length === 1 && lanes.filter(l => l.off).every(l => /Later$/.test(l.t)), 'Total rewards shows Later');
+    ok(lanes.filter(l => !l.off).map(l => l.id).join() === 'chief-human-resources-officer,talent,total-rewards,people-and-change', 'Phase 3b: all four lanes are open');
+    ok(lanes.filter(l => l.off).length === 0, 'no lane shows Later');
     const names = ['Chief Human Resources Officer', 'Talent', 'Total rewards', 'People and change'];
     ok(names.every((n, i) => lanes[i].t.indexOf(n) === 0), 'lane names use full titles');
     const text = await page.locator('main').textContent();
     ok(!/\b(CDO|CRO|CPO|CCO)\b/.test(text.replace(/\((CDO|CRO|CPO|CCO)\)/g, '')), 'no bare colliding acronyms on the home screen');
-    await page.locator('.lanebtn[data-id="total-rewards"]').click({ force: true }); await page.waitForTimeout(100);
-    ok(await page.locator('.lanebtn').count() === 4, 'a Later lane does not open');
-    await page.goto(URL + '#lane-total-rewards'); await page.waitForSelector('.lanebtn');
-    ok(await page.locator('.planrow').count() === 0, 'route to a Later lane falls back to the lane picker');
+    await page.goto(URL + '#lane-no-such-lane'); await page.waitForSelector('.lanebtn');
+    ok(await page.locator('.planrow, .secrow').count() === 0, 'route to an unknown lane falls back to the lane picker');
     await page.goto(URL); await page.waitForSelector('.lanebtn');
     await act(page, 'lane', 'chief-human-resources-officer'); await page.waitForSelector('.secrow');
     ok(/#lane-chief-human-resources-officer$/.test(page.url()), 'opening the Chief Human Resources Officer lane sets #lane-chief-human-resources-officer');
@@ -248,6 +261,35 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     ok(WFB.lesson.every(p => dTxt.indexOf(p) !== -1) && !BARE(dTxt), 'workforce: the debrief shows every lesson paragraph, no bare acronym');
     await act(page, 'wf-again'); await playPlan(page, REF('naive').plan);
     ok((await page.locator('#wf-score .v').nth(3).textContent()).trim() === '100.0', 'workforce: best so far keeps the higher score');
+    await ctx.close();
+  }
+
+  // ---- 2d. the merit budget sim (BNN-2): reference plans through the page equal the engine; budget block; reload; start over
+  {
+    const { ctx, page } = await newPage();
+    ok(MBB.compared === MB_REFS.within && MB_REFS.n === 15552, 'merit: the build compared every within-budget plan (' + MB_REFS.within + ' of ' + MB_REFS.n + ')');
+    ok(MREF('best').plan.join('') === MB_REFS.best.plan.join('') && MB_REFS.ties === 1, 'merit: the bank\'s best plan is the engine\'s unique best');
+    await go(page, '#run-bnn-2', '#mg-hb');
+    const brief = await page.locator('main').textContent();
+    ok(MBB.briefing.every(p => brief.indexOf(p) !== -1) && !BARE(brief), 'merit: briefing shown, no bare acronym');
+    const r0 = ME.play(MBD, ME.indexOfPlan(MBD, MBD.baseline));
+    ok((await page.locator('#mb-live .v').first().textContent()) === '$' + Math.round(r0.pay).toLocaleString('en-US') && !(await page.locator('[data-act="mb-submit"]').isDisabled()), 'merit: the starting plan is the same raise for everyone, inside the budget');
+    // an over-budget plan blocks submit
+    await page.locator('[data-act="mb-merit"][data-id="so"][data-v="5"]').click();
+    const r1 = ME.play(MBD, [2, 2, 5, 2, 0, 0].map((x, i) => i < 4 ? (i === 2 ? 5 : ME.indexOfPlan(MBD, MBD.baseline)[i]) : 0));
+    ok(!r1.within && await page.locator('[data-act="mb-submit"]').isDisabled() && /Over the budget by/.test(await page.locator('#mb-budget').textContent()), 'merit: a plan over the budget leaves submit disabled');
+    await act(page, 'mb-reset'); await page.waitForSelector('.cfm'); await page.locator('[data-cfm="ok"]').click(); await page.waitForSelector('#mg-hb');
+    ok((await page.evaluate(() => (window.__bn.mb.get('draft') || {}).plan || [])).join('') === ME.indexOfPlan(MBD, MBD.baseline).join(''), 'merit: start over returns to the same raise for everyone');
+    for (const k of ['flat', 'noEq', 'best']) {
+      const s = await playMb(page, MREF(k).plan, k === 'flat' ? { reload: true } : null), want = ME.score(ME.play(MBD, MREF(k).plan), MB_REFS.t0, MB_REFS.tb).toFixed(1);
+      ok(s === want && want === MREF(k).score.toFixed(1), 'merit: the ' + k + ' plan scores ' + s + ' through the page (engine ' + want + ')');
+    }
+    ok(/You found the best plan/.test(await page.locator('#mb-verdict').textContent()), 'merit: the best plan scores 100.0');
+    ok((await page.locator('#mb-groups tbody tr').count()) === 5 && (await page.locator('#mb-compare tbody tr').count()) === MBB.ref.length + 1, 'merit: group table and comparison shown');
+    const dTxt = await page.locator('main').textContent();
+    ok(MBB.lesson.every(p => dTxt.indexOf(p) !== -1) && !BARE(dTxt), 'merit: the debrief shows every lesson paragraph, no bare acronym');
+    await act(page, 'mb-again'); await playMb(page, MREF('flat').plan);
+    ok((await page.locator('#mb-score .v').nth(3).textContent()).trim() === '100.0', 'merit: best so far keeps the higher score');
     await ctx.close();
   }
 
