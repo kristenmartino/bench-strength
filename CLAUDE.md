@@ -42,6 +42,12 @@ People leadership study app: the Chief Human Resources Officer chair, with Talen
 - Links added: Run Rate ic1-1, ic1-5 and RTN-3.
 - Blind check record: `docs/blind-check-phase3b.md`.
 
+## Content (Phase 4a, Draft): the People and change lane decks
+- Outline: `claude/bench-strength-phase4-proposal.md` (approved Nov 30: four decks; then 4b, a SHRM-SCP-shaped held-out pool and timed mock of 134 questions in 3 h 40 min, weighted by SHRM's 2026 Certification Handbook; then 4c, Craft packets and role-plays).
+- Decks: `content/chm1.js` change management; `elr1.js` employee and labor relations (not legal advice); `wpi1.js` workplace investigations and conduct (not legal advice); `hyb1.js` hybrid work and workplace policy, including global workforce questions (its legal lessons say not legal advice). Sections `people-and-change-change`, `-labor-relations`, `-investigations`, `-hybrid`.
+- Links added: Due Diligence inv1-1, inv1-2, inv1-3.
+- Blind check record: `docs/blind-check-phase4a.md`.
+
 ## Build and test
 ```sh
 node build.js        # build/index.html
