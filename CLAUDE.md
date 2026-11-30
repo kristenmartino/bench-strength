@@ -62,6 +62,25 @@ People leadership study app: the Chief Human Resources Officer chair, with Talen
   - Saved in `mock` (run, last).
 - Blind check record: `docs/blind-check-phase4b.md`.
 
+## Content (Phase 4c, Draft): Craft packets and role-plays
+- Same approved outline (decision 4: all five packets and four role-plays). Each sits in its own lane, in sections `<lane>-cases` and `<lane>-role-plays`.
+- Craft packets (`content/craft/bn-N.js`, `craft-src/bn-N-*.md`):
+  - BN-1 first 90 days as Chief Human Resources Officer (Chief Human Resources Officer lane);
+  - BN-2 a workforce plan for the board (Chief Human Resources Officer lane);
+  - BN-3 a pay equity audit and remediation plan (Total rewards; not legal advice);
+  - BN-4 a restructuring with a reduction in force (People and change; not legal advice);
+  - BN-5 an executive pay proposal for the compensation committee (Chief Human Resources Officer lane; not legal advice).
+  - Routes `#packet-bn-1`.
+- Role-plays (`content/roleplay/bnl-N.js`):
+  - BNL-1 a CEO who wants a star engineer's manager gone this week (Talent);
+  - BNL-2 a business-unit head pushing back on pay-equity adjustments (Total rewards);
+  - BNL-3 a works council on a proposed shift change (People and change);
+  - BNL-4 a candidate negotiating an offer above the band (Total rewards).
+  - Routes `#rp-bnl-1`.
+- Numbers: per-item files `math/num/<group>.js` with Python twins `math/num/<group>.py` (groups bn1..bn5, bl1..bl4), merged by `math/numbers.js` and `math/numbers.py`.
+- Validated by study-kit's `loadCraft` and `validateSims`. Corvane Software throughout.
+- Blind check record: `docs/blind-check-phase4c.md`.
+
 ## Build and test
 ```sh
 node build.js        # build/index.html
