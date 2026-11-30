@@ -301,11 +301,34 @@ const MOCK = (() => {
 if (MOCK.placed) { claim(MOCK.id, 'mock'); if (Object.values(MOCK.pool).reduce((a, l) => a + l.length, 0) !== 134) errors.push('mock: 134 questions'); }
 if (POOLCHECK.length) { const e = errors.filter(x => POOLCHECK.some(id => x.indexOf('pool ' + id) !== -1 || x.indexOf('BNM-' + ({ leadership: 'LD', interpersonal: 'IP', business: 'BU', people: 'PE', organization: 'OR', workplace: 'WP' })[id] + '-') !== -1) || /bare colliding|unfilled|math cross-check|blueprint/.test(x)); console.log(e.length ? e.join('\n') : 'pool check clean: ' + POOLCHECK.map(id => id + ' ' + ((MOCK.pool[id] || []).length)).join(', ')); process.exit(e.length ? 1 : 0); }
 
-// Engines: no Craft packets or role-plays yet (Phase 4).
-const craft = loadCraft([], { dir: path.join(here, 'build', 'craft'), idPrefix: PREFIX.craft, lessonIds: lessonIdSet, takenIds: new Set() });
+// Engines (Phase 4c, Phase 4 decision 4 approved Nov 30): Craft packets BN-n (content/craft/bn-n.js + craft-src/*.md, numbers filled
+// from math/ into build/craft/) and role-plays BNL-n (content/roleplay/bnl-n.js), validated by study-kit's tools, as in
+// North Star. Each item carries lane, section and levels; each stage carries the level it practises. Each item sits in its
+// own chair's lane.
+const listJs = d => fs.existsSync(path.join(here, d)) ? fs.readdirSync(path.join(here, d)).filter(x => /\.js$/.test(x)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })) : [];
+const craftDefs = listJs('content/craft').map(f => require('./content/craft/' + f));
+const craftDir = path.join(here, 'build', 'craft'); fs.mkdirSync(craftDir, { recursive: true });
+for (const d of craftDefs) {
+  try { fs.writeFileSync(path.join(craftDir, d.file), fill(fs.readFileSync(path.join(here, 'craft-src', d.file), 'utf8'), 'packet ' + d.id)); } catch (e) { errors.push('packet ' + d.id + ': ' + e.message); }
+  for (const st of d.stages) st.checklist = st.checklist.map(x => fill(x, 'stage ' + st.id));
+}
+const craft = loadCraft(craftDefs, { dir: craftDir, idPrefix: PREFIX.craft, lessonIds: lessonIdSet, takenIds: new Set() });
 errors.push(...craft.errors);
-const sims = validateSims({ runs: [], roleplays: [], runPrefix: PREFIX.run, rpPrefix: PREFIX.rp, lessonIds: lessonIdSet, takenIds: new Set(craft.ids.concat(GAMES)) });
+const rpDefs = listJs('content/roleplay').map(f => require('./content/roleplay/' + f)(fill));
+const sims = validateSims({ runs: [], roleplays: rpDefs, runPrefix: PREFIX.run, rpPrefix: PREFIX.rp, lessonIds: lessonIdSet, takenIds: new Set(craft.ids.concat(GAMES)) });
 errors.push(...sims.errors);
+for (const x of [].concat(craftDefs, rpDefs)) {
+  if (sectionIds.indexOf(x.lane + '-' + x.section) === -1) errors.push(x.id + ': unknown section ' + x.lane + '-' + x.section);
+  if (badLevels(x.levels)) errors.push(x.id + ': levels must be a non-empty list of director, vp, c-level');
+  if (x.status !== 'Draft') errors.push(x.id + ': Draft until Kristen reviews');
+}
+for (const d of craftDefs) for (const st of d.stages) if (['director', 'vp', 'c-level'].indexOf(st.level) === -1) errors.push(st.id + ': stage level must be director, vp or c-level');
+for (const p of craft.packets) { const d = craftDefs.find(x => x.id === p.id); p.lane = d.lane; p.levels = d.levels; p.section = d.section; p.status = d.status; p.stages.forEach((st, i) => { st.level = d.stages[i].level; }); }
+const ptexts = [].concat(...craft.packets.map(p => [p.title, p.role, p.blurb, JSON.stringify(p.lead), JSON.stringify(p.sections), JSON.stringify(p.key), JSON.stringify(p.grading), p.taskLead, p.planted].concat(p.taskList, p.stages.map(st => JSON.stringify(st)))), sims.roleplays.map(r => JSON.stringify(r)));
+for (const t of ptexts) {
+  if (/\{\{|NaN|Infinity|undefined/.test(t)) errors.push('unfilled or bad number in a packet or role-play: ' + String(t).slice(0, 80));
+  if (bareAcronym(t)) errors.push('bare colliding acronym in a packet or role-play: ' + String(t).slice(0, 80));
+}
 for (const id of [].concat(craft.ids, sims.ids, GAMES)) if (TAKEN.some(p => new RegExp('^' + p + '-\\d').test(id))) errors.push(id + ': starts with a prefix another app uses');
 
 // Published link ids: the build refuses to drop any.

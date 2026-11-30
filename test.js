@@ -93,6 +93,8 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     await page.waitForSelector('.cfm'); await fit(page, tag + ' confirm dialog');
     await page.keyboard.press('Escape');
     await page.goto(URL + '#craft'); await page.waitForTimeout(150); await fit(page, tag + ' craft list');
+    for (const p of BANK.craft) { await page.goto(URL + '#packet-' + p.id.toLowerCase()); await page.waitForTimeout(150); await fit(page, tag + ' packet ' + p.id); }
+    for (const r of BANK.roleplays) { await page.goto(URL + '#rp-' + r.id.toLowerCase()); await page.waitForTimeout(150); await fit(page, tag + ' role-play ' + r.id); }
     await page.goto(URL + '#sims'); await page.waitForTimeout(150); await fit(page, tag + ' sims list');
     for (const d of BANK.decks) {
       await go(page, '#deck-' + d.id, '.itemrow'); await fit(page, tag + ' deck ' + d.id);
@@ -140,10 +142,10 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     await page.goto(URL); await page.waitForSelector('.lanebtn');
     await act(page, 'lane', 'chief-human-resources-officer'); await page.waitForSelector('.secrow');
     ok(/#lane-chief-human-resources-officer$/.test(page.url()), 'opening the Chief Human Resources Officer lane sets #lane-chief-human-resources-officer');
-    ok(await page.locator('.planrow').count() === BANK.planned['chief-human-resources-officer'].length, 'planned topics listed (' + BANK.planned['chief-human-resources-officer'].length + ')');
+    ok(await page.locator('.planrow').count() === (BANK.planned['chief-human-resources-officer'] || []).length, 'planned topics listed (' + (BANK.planned['chief-human-resources-officer'] || []).length + ')');
     const secIds = l => (BANK.sections[l] || []).map(x => l + '-' + x.id).join();
     ok((await page.locator('.secrow[id]').evaluateAll(r => r.map(x => x.id))).join() === secIds('chief-human-resources-officer') && /chief-human-resources-officer-workforce-sim(,|$)/.test(secIds('chief-human-resources-officer')), 'Chief Human Resources Officer sections and ids: ' + secIds('chief-human-resources-officer'));
-    ok(BANK.decks.length === 0 || secIds('chief-human-resources-officer') === ['operating-model', 'workforce-sim', 'workforce-planning', 'budget', 'board', 'people-risk', 'mergers', 'c-suite'].concat(BANK.mock.placed ? ['mock'] : []).map(x => 'chief-human-resources-officer-' + x).join(), 'Chief Human Resources Officer sections in the approved order');
+    ok(BANK.decks.length === 0 || secIds('chief-human-resources-officer') === ['operating-model', 'workforce-sim', 'workforce-planning', 'budget', 'board', 'people-risk', 'mergers', 'c-suite'].concat(BANK.mock.placed ? ['mock'] : [], ['cases']).map(x => 'chief-human-resources-officer-' + x).join(), 'Chief Human Resources Officer sections in the approved order');
     ok(await page.locator('a.itemrow[href="#run-bnn-1"]').count() === 1, 'the lane lists the workforce sim');
     ok(await page.locator('.planrow .soon').evaluateAll(r => r.every(x => !/Phase [123]$/.test(x.textContent))), 'no Phase 1 or Phase 2 row left in Planned');
     for (const d of BANK.decks) ok(await page.locator('a.itemrow[href="#deck-' + d.id + '"]').count() === (d.lane === 'chief-human-resources-officer' ? 1 : 0), 'the lane lists the decks of its own lane (' + d.id + ')');
@@ -160,7 +162,7 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     await page.reload(); await page.waitForSelector('.secrow');
     ok(await pressed() === 'director:false,vp:false,c-level:true', 'level filter survives a reload');
     await act(page, 'level', 'director'); await act(page, 'level', 'vp');
-    ok(await page.locator('.planrow').count() === BANK.planned['chief-human-resources-officer'].length, 'lane route survives a reload');
+    ok(await page.locator('.planrow').count() === (BANK.planned['chief-human-resources-officer'] || []).length, 'lane route survives a reload');
     // in-page confirm: focus on Cancel; Cancel, Escape and an outside click cancel; OK runs the action
     const res = [];
     await page.exposeFunction('__cfmDone', v => res.push(v));
@@ -178,13 +180,22 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     await act(page, 'home'); await page.waitForSelector('.lanebtn');
     ok(/last visited/.test(await page.locator('.lanebtn[data-id="chief-human-resources-officer"]').textContent()), 'home marks the last lane');
     ok(/Saved on this device/.test(await page.locator('#prefs-saved').textContent()), 'save line without Claude');
-    ok(BANK.craft.length === 0 && BANK.runs.length === 0 && BANK.roleplays.length === 0, 'Phase 1: no Craft packets or role-plays yet');
-    await go(page, '#lane-people-and-change', '.planrow');
+    ok(BANK.craft.map(p => p.id).join() === 'BN-1,BN-2,BN-3,BN-4,BN-5' && BANK.roleplays.map(r => r.id).join() === 'BNL-1,BNL-2,BNL-3,BNL-4' && BANK.runs.length === 0, 'Phase 4c: packets BN-1..5 and role-plays BNL-1..4');
+    const where = { 'chief-human-resources-officer': [['BN-1', 'BN-2', 'BN-5'], null], 'talent': [null, ['BNL-1']], 'total-rewards': [['BN-3'], ['BNL-2', 'BNL-4']], 'people-and-change': [['BN-4'], ['BNL-3']] };
+    for (const ln in where) {
+      await go(page, '#lane-' + ln, '.secrow');
+      const rows = async sec => (await page.locator('#' + ln + '-' + sec + ' a.itemrow').evaluateAll(a => a.map(x => x.getAttribute('href')))).join();
+      if (where[ln][0]) ok(await rows('cases') === where[ln][0].map(id => '#packet-' + id.toLowerCase()).join(), ln + ' lists its Craft packets ' + await rows('cases'));
+      if (where[ln][1]) ok(await rows('role-plays') === where[ln][1].map(id => '#rp-' + id.toLowerCase()).join(), ln + ' lists its role-plays ' + await rows('role-plays'));
+    }
+    for (const p of BANK.craft) { await page.goto(URL + '#packet-' + p.id.toLowerCase()); await page.waitForTimeout(250); ok((await page.locator('main').textContent()).indexOf(p.title) !== -1 && !BARE(await page.locator('main').textContent()), 'packet route opens ' + p.id + ', no bare acronym'); }
+    for (const r of BANK.roleplays) { await page.goto(URL + '#rp-' + r.id.toLowerCase()); await page.waitForTimeout(250); ok((await page.locator('main').textContent()).indexOf(r.title) !== -1 && !BARE(await page.locator('main').textContent()), 'role-play route opens ' + r.id + ', no bare acronym'); }
+    await go(page, '#lane-people-and-change', '.secrow');
     ok((await page.locator('.secrow[id]').evaluateAll(r => r.map(x => x.id))).join() === secIds('people-and-change'), 'People and change sections and ids: ' + (secIds('people-and-change') || 'none until the decks are switched on'));
-    ok(BANK.decks.length === 0 || secIds('people-and-change') === ['org-design', 'change', 'labor-relations', 'investigations', 'hybrid'].map(x => 'people-and-change-' + x).join(), 'with the decks switched on, the People and change lane holds the org design deck');
+    ok(BANK.decks.length === 0 || secIds('people-and-change') === ['org-design', 'change', 'labor-relations', 'investigations', 'hybrid', 'cases', 'role-plays'].map(x => 'people-and-change-' + x).join(), 'with the decks switched on, the People and change lane holds the org design deck');
     ok(!BARE(await page.locator('main').textContent()), 'no bare colliding acronyms on the People and change lane');
     await go(page, '#lane-talent', '.secrow');
-    ok((await page.locator('.secrow[id]').evaluateAll(r => r.map(x => x.id))).join() === ['acquisition', 'performance', 'succession', 'mobility', 'engagement'].map(x => 'talent-' + x).join(), 'Talent sections and ids in the approved order');
+    ok((await page.locator('.secrow[id]').evaluateAll(r => r.map(x => x.id))).join() === ['acquisition', 'performance', 'succession', 'mobility', 'engagement', 'role-plays'].map(x => 'talent-' + x).join(), 'Talent sections and ids in the approved order');
     ok(!BARE(await page.locator('main').textContent()), 'no bare colliding acronyms on the Talent lane');
     ok(BANK.kitVersion === 'v0.2.3', 'study-kit pinned to v0.2.3');
     ok(BANK.prefix.craft === 'BN' && BANK.prefix.run === 'BNN' && BANK.prefix.rp === 'BNL', 'id prefixes BN, BNN, BNL');

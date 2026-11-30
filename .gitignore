@@ -1,4 +1,4 @@
-node_modules/
-build/
-__pycache__/
 .scratch/
+__pycache__/
+build/
+node_modules/
