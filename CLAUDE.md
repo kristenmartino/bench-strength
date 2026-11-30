@@ -8,8 +8,8 @@ People leadership study app: the Chief Human Resources Officer chair, with Talen
 - Never rename or drop a published id. `build.js` refuses to build if an id in `published-ids.json` is missing. After a publish, run `node build.js --record`. Section ids are claimed only when a phase's outline is approved; until then a lane lists its topics as Planned, with no ids.
 - Lane names and all text use full titles. No bare colliding acronyms (CDO, CRO, CPO, CCO): Chief People Officer collides with Product and Procurement; write "Chief Human Resources Officer" and "Chief People Officer" in full every time. The build checks lane names, blurbs and planned topics.
 - Not legal advice: every employment-law, labor and pay-law lesson says so.
-- Role-plays: rules `guarded`, `noCoaching`, `noUnpromptedOffer` and scoring `outcomeAgreesWithScore`, `verifiedQuotes` are on. Learner label 'people leader' (proposed).
-- Id prefixes (proposed): Craft packets BN-n, runs BNN-n, role-plays BNL-n. The other apps' prefixes are in `TAKEN` in `build.js`.
+- Role-plays: rules `guarded`, `noCoaching`, `noUnpromptedOffer` and scoring `outcomeAgreesWithScore`, `verifiedQuotes` are on. Learner label 'people leader' (approved Nov 30).
+- Id prefixes (approved Nov 30): Craft packets BN-n, runs BNN-n, role-plays BNL-n. The other apps' prefixes are in `TAKEN` in `build.js`.
 - Level tags Director / VP / C-level on every item in a leveled lane; the filter is the saved preference `levels`.
 - Saving: study-kit's `save.createStore`; confirmations use the in-page dialog (`host.confirm`), never `window.confirm`.
 - New content: helper drafts; sources opened before writing, every claim tagged Read, Relayed or Inferred; blind check by a second model (record and fixes in `docs/`); all arithmetic in `math/`, JS checked against an independently written Python twin, text gets numbers only through placeholders; Draft label until Kristen reviews. Practice-exam questions are never copied.
