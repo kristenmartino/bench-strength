@@ -17,18 +17,24 @@ module.exports = {
       blurb: 'Talent acquisition and employer brand, performance management, leadership development and succession, internal mobility and skills, engagement and retention.' },
     { id: 'total-rewards', name: 'Total rewards', short: 'Total rewards', active: false, leveled: true, color: '--s-lime',
       blurb: 'Pay philosophy and structures, pay equity and transparency, incentive design, benefits strategy and cost, equity and executive pay. Not legal advice.' },
-    { id: 'people-and-change', name: 'People and change', short: 'People and change', active: false, leveled: true, color: '--s-lilac',
+    { id: 'people-and-change', name: 'People and change', short: 'People and change', active: true, leveled: true, color: '--s-lilac',
       blurb: 'Org design, spans and layers, change management, employee relations and labor, workplace investigations, hybrid work and policy. Not legal advice.' }
   ],
-  // Built sections, by lane. Section ids are link ids (lane-section) and never change once published. None yet (Phase 0):
-  // section ids are claimed when a phase's outline is approved, so no id is published before its content is agreed.
-  sections: {},
+  // Built sections, by lane. Section ids are link ids (lane-section) and never change once published. Phase 1 sections
+  // approved Nov 30 (claude/bench-strength-phase1-proposal.md).
+  sections: {
+    'chief-human-resources-officer': [
+      { id: 'operating-model', title: 'The HR operating model', kind: 'Deck', deck: 'hom1', phase: 1 },
+      { id: 'workforce-sim', title: 'Workforce plan', kind: 'Simulation', route: '#run-bnn-1', phase: 1 }
+    ],
+    'people-and-change': [
+      { id: 'org-design', title: 'Org design, spans and layers', kind: 'Deck', deck: 'ogd1', phase: 1 }
+    ]
+  },
   // Planned topics shown on a lane screen until they are built. Text only: no link ids. From the plan's lanes and phases
   // (Read, claude/people-app-plan.md). Phase 1 is the approved taster; its outline comes next.
   planned: {
     'chief-human-resources-officer': [
-      { title: 'The HR operating model', kind: 'Deck', phase: 1 },
-      { title: 'Workforce plan', kind: 'Simulation', phase: 1 },
       { title: 'The chair, workforce planning, the HR budget and technology, the board and compensation committee, people risk, mergers and restructuring', kind: 'Decks', phase: 2 }
     ],
     'talent': [
@@ -39,8 +45,7 @@ module.exports = {
       { title: 'Merit and promotion budget', kind: 'Simulation', phase: 3 }
     ],
     'people-and-change': [
-      { title: 'Org design or change management', kind: 'Deck', phase: 1 },
-      { title: 'Spans and layers, change management, employee relations and labor, investigations, hybrid work', kind: 'Decks', phase: 4 },
+      { title: 'Change management, employee relations and labor, investigations, hybrid work', kind: 'Decks', phase: 4 },
       { title: 'SHRM-SCP-shaped decks with a timed mock; Craft packets and role-plays', kind: 'Practice', phase: 4 }
     ]
   },

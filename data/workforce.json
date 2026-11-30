@@ -1,0 +1,16 @@
+{
+  "company": "Corvane Software",
+  "quarters": 4,
+  "start": 100,
+  "attrition": 0.04,
+  "demand": [100, 112, 124, 136],
+  "hire": [0, 6, 12, 18],
+  "contract": [0, 8, 16],
+  "salary": 50000,
+  "fee": 30000,
+  "contractCost": 90000,
+  "ramp": 0.5,
+  "shortfall": 150000,
+  "automation": { "cost": 900000, "cut": 8, "lag": 2 },
+  "upskill": { "cost": 300000, "fte": 6, "from": 3, "uplift": 10000 }
+}

@@ -17,6 +17,12 @@ People leadership study app: the Chief Human Resources Officer chair, with Talen
 - Boundaries (link, never copy; check each address exists in the other repo): board communication and technology-function org design live in Blast Radius (its people and change lessons pc-3..6 link here once this app's lane exists); sales compensation and the sales capacity plan live in Run Rate; every metric formula and Kristen's interview stories live in Dry Run; compliance programs and investigations live in Due Diligence; payroll accounting, salary negotiation and finance math live in Going Concern; product and design leveling live in North Star.
 - One branch per phase; open the pull request with `gh api` (`gh pr create` is refused); never push to main or force-push; publish from the branch; merge only on Kristen's word.
 
+## Content (Phase 1, Draft): the taster
+- Outline: `claude/bench-strength-phase1-proposal.md` (approved Nov 30; learner label "people leader" and prefixes BN-, BNN-, BNL- approved).
+- Decks: `content/hom1.js` the HR operating model (Chief Human Resources Officer lane, section `chief-human-resources-officer-operating-model`); `content/ogd1.js` org design, spans and layers (People and change lane, `people-and-change-org-design`). Each deck carries its own `sources`; `DECKCHECK=<id> node build.js` checks drafts. Links out in `content/outside.js` (Blast Radius om-1..6, pc-1, pc-2; Run Rate og1-1, og1-2; North Star pog1-1, pog1-2; each id checked in that repo).
+- The workforce plan sim BNN-1 (`#run-bnn-1`, section `chief-human-resources-officer-workforce-sim`): fictional Corvane Software, four quarters of demand; hires (0/6/12/18) and contractors (0/8/16) per quarter, automation (none, quarter 1, quarter 2) and upskilling (off, on). Data `data/workforce.json`, engine `math/workforce.js` (carries full and ramping staff), twin `math/workforce.py` (each hiring cohort, exact fractions); `math/check.js` compares all 124,416 plans on every build. Score 100 × (cost of doing nothing − total cost) ÷ (cost of doing nothing − best total cost). Saved in `wf`.
+- Blind check record: `docs/blind-check-phase1.md`.
+
 ## Build and test
 ```sh
 node build.js        # build/index.html
