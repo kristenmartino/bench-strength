@@ -1,0 +1,83 @@
+{
+ "note": "Link ids already published (lanes, sections, craft, sims, lessons, questions, cards, decks, games). Links from other apps depend on them; never remove or rename one. Run `node build.js --record` after a publish.",
+ "lanes": [
+  "chief-human-resources-officer",
+  "talent",
+  "total-rewards",
+  "people-and-change"
+ ],
+ "sections": [
+  "chief-human-resources-officer-operating-model",
+  "chief-human-resources-officer-workforce-sim",
+  "people-and-change-org-design"
+ ],
+ "craft": [],
+ "sims": [],
+ "lessons": [
+  "hom1-1",
+  "hom1-2",
+  "hom1-3",
+  "hom1-4",
+  "hom1-5",
+  "ogd1-1",
+  "ogd1-2",
+  "ogd1-3",
+  "ogd1-4",
+  "ogd1-5"
+ ],
+ "questions": [
+  "HOM1-01",
+  "HOM1-02",
+  "HOM1-03",
+  "HOM1-04",
+  "HOM1-05",
+  "HOM1-06",
+  "HOM1-07",
+  "HOM1-08",
+  "HOM1-09",
+  "HOM1-10",
+  "HOM1-11",
+  "HOM1-12",
+  "OGD1-01",
+  "OGD1-02",
+  "OGD1-03",
+  "OGD1-04",
+  "OGD1-05",
+  "OGD1-06",
+  "OGD1-07",
+  "OGD1-08",
+  "OGD1-09",
+  "OGD1-10",
+  "OGD1-11",
+  "OGD1-12"
+ ],
+ "cards": [
+  "HOM1C-01",
+  "HOM1C-02",
+  "HOM1C-03",
+  "HOM1C-04",
+  "HOM1C-05",
+  "HOM1C-06",
+  "HOM1C-07",
+  "HOM1C-08",
+  "HOM1C-09",
+  "HOM1C-10",
+  "OGD1C-01",
+  "OGD1C-02",
+  "OGD1C-03",
+  "OGD1C-04",
+  "OGD1C-05",
+  "OGD1C-06",
+  "OGD1C-07",
+  "OGD1C-08",
+  "OGD1C-09",
+  "OGD1C-10"
+ ],
+ "decks": [
+  "hom1",
+  "ogd1"
+ ],
+ "games": [
+  "BNN-1"
+ ]
+}

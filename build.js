@@ -1,0 +1,254 @@
+// Builds build/index.html from index.src.html, the lane data, the decks and the workforce sim, after validating them.
+// Engines come from study-kit, pinned in vendor/study-kit/VERSION. Never edit the vendored files by hand.
+// `node build.js --record` adds every current link id to published-ids.json (run after a publish).
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const here = __dirname;
+const { loadCraft } = require('./vendor/study-kit/tools/craft-parse.js');
+const { validateSims } = require('./vendor/study-kit/tools/sims-validate.js');
+const L = require('./lanes.js');
+const NUM = require('./math/numbers.js');
+const SRC = require('./content/sources.js');
+const OUT = require('./content/outside.js');
+
+// Id prefixes (approved Nov 30, Phase 1 outline): Craft packets BN-n, runs BNN-n, role-plays BNL-n. None of the local app
+// clones uses BN-, BNN- or BNL- as an id (Measured, Nov 30; Throughput uses BN only as a variable name).
+const PREFIX = { craft: 'BN', run: 'BNN', rp: 'BNL' };
+// Some prefixes the other study apps use for packets, runs, role-plays and mock items (their published-ids.json and
+// source, Measured Nov 25 and Nov 29; Dry Run uses many more for its own rooms). A Bench Strength id may not start with one of these
+// followed by a dash and a digit.
+const TAKEN = ['TP', 'TPN', 'TPL', 'MK', 'BR', 'BRN', 'BRL', 'BP', 'CF', 'RL', 'RN', 'FX', 'RR', 'RP', 'PK', 'RT', 'RTN', 'RTL', 'RTD', 'RTM', 'NS', 'NSN', 'NSL', 'DD', 'DG', 'DGN', 'DGL', 'DGM'];
+for (const p of Object.values(PREFIX)) if (TAKEN.indexOf(p) !== -1) { console.error('prefix ' + p + ' is used by another app'); process.exit(1); }
+
+const errors = [];
+const laneIds = [], sectionIds = [], seen = new Set();
+const claim = (id, w) => { if (seen.has(id)) errors.push(w + ': duplicate id ' + id); seen.add(id); };
+// Naming rule: colliding acronyms appear only in brackets after the full title, never alone.
+const bareAcronym = t => /\b(CDO|CRO|CPO|CCO)\b/.test(String(t).replace(/\((CDO|CRO|CPO|CCO)\)/g, ''));
+// Link ids use the dash form only (#lane-chief-human-resources-officer, #stage-bn-1-1).
+const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const ORDER = 'chief-human-resources-officer,talent,total-rewards,people-and-change';
+const SIM_ROUTES = ['#run-bnn-1'];
+for (const ln of L.lanes) {
+  if (!ID.test(ln.id)) errors.push('lane ' + ln.id + ': bad id');
+  claim(ln.id, 'lane'); laneIds.push(ln.id);
+  if (!ln.name || !ln.blurb || !ln.short || !ln.color) errors.push('lane ' + ln.id + ': name, short, blurb and color required');
+  for (const t of [ln.name, ln.short, ln.blurb]) if (bareAcronym(t)) errors.push('lane ' + ln.id + ': bare colliding acronym in "' + t + '"');
+}
+if (laneIds.join() !== ORDER) errors.push('lanes are ' + ORDER + ' in that order (got ' + laneIds.join() + ')');
+if (L.lanes.filter(l => l.active).map(l => l.id).join() !== 'chief-human-resources-officer,people-and-change') errors.push('Phase 1: the Chief Human Resources Officer and People and change lanes are open');
+const levelIds = (L.levels || []).map(l => l.id);
+if (levelIds.join() !== 'director,vp,c-level') errors.push('levels are director, vp, c-level');
+const badLevels = v => !Array.isArray(v) || !v.length || v.some(x => levelIds.indexOf(x) === -1);
+for (const lane in L.sections) {
+  if (laneIds.indexOf(lane) === -1) errors.push('sections for unknown lane ' + lane);
+  for (const s of L.sections[lane]) {
+    const id = lane + '-' + s.id;
+    if (!ID.test(id)) errors.push('section ' + id + ': bad id');
+    claim(id, 'section'); sectionIds.push(id);
+    if (!s.title || !s.kind || !(s.phase >= 1)) errors.push('section ' + id + ': title, kind and phase required');
+    if (s.kind === 'Deck' && !fs.existsSync(path.join(here, 'content', s.deck + '.js'))) errors.push('section ' + id + ': deck ' + s.deck + ' has no content file (leave DECKS_ON false in lanes.js until it exists)');
+    if (s.kind === 'Simulation' && SIM_ROUTES.indexOf(s.route) === -1) errors.push('section ' + id + ': a simulation needs a known route');
+    if (bareAcronym(s.title)) errors.push('section ' + id + ': bare colliding acronym');
+  }
+}
+for (const lane in L.planned) {
+  if (laneIds.indexOf(lane) === -1) errors.push('planned topics for unknown lane ' + lane);
+  for (const p of L.planned[lane]) {
+    if (!p.title || !p.kind || !(p.phase >= 2)) errors.push('planned ' + lane + ': title, kind and a phase from 2 on required (Phase 1 is built)');
+    if (bareAcronym(p.title)) errors.push('planned ' + lane + ': bare colliding acronym in "' + p.title + '"');
+  }
+}
+for (const ln of L.lanes.filter(l => l.active)) if (!(L.sections[ln.id] || []).length && !(L.planned[ln.id] || []).length) errors.push('open lane ' + ln.id + ': sections or planned topics required');
+
+// ---- Decks (Phase 1 outline approved Nov 30: hom1 and ogd1, 5 lessons / 12 questions / 10 cards each). Ported from
+// North Star's build.js (Nov 29).
+const FL = NUM.flat(NUM.compute()), used = new Map();
+const fill = (s, w) => { try { String(s).replace(/\{\{([a-z0-9.]+)(?:\|([^}]+))?\}\}/gi, (m, k, f) => { used.set(k + '|' + (f || '0'), [k, f || '0']); if (!f && typeof FL[k] === 'number' && !Number.isInteger(FL[k])) errors.push(w + ': {{' + k + '}} is ' + FL[k] + ' but has no format, so it prints rounded to a whole number'); return ''; }); return NUM.fill(s, FL); } catch (e) { errors.push(w + ': ' + e.message); return s; } };
+const BLOOM = ['Remember', 'Understand', 'Apply', 'Analyze', 'Evaluate', 'Create'];
+// Phase 1 outline approved Nov 30 (claude/bench-strength-phase1-proposal.md): hom1 5 lessons / 12 questions / 10 cards; ogd1 the same.
+const OUTLINE = { hom1: { counts: [3, 3, 2, 2, 2], cards: 10 }, ogd1: { counts: [3, 3, 2, 2, 2], cards: 10 } };
+const TIER = /\([^()]*\b(Read|Relayed|Inferred|Computed)\b[^()]*\)\s*$/;
+const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
+const outLink = k => { if (!OUT[k]) { errors.push('unknown outside link ' + k); return null; } return OUT[k]; };
+const deckIds = [].concat(...Object.values(L.sections).map(a => a.filter(s => s.kind === 'Deck').map(s => s.deck)));
+// Draft check for decks not yet placed in a lane: DECKCHECK=hom1,ogd1 node build.js checks them and writes nothing.
+const DECKCHECK = (process.env.DECKCHECK || '').split(',').filter(Boolean);
+for (const id of DECKCHECK) if (deckIds.indexOf(id) === -1) deckIds.push(id);
+const DECKS = deckIds.map(id => {
+  let src;
+  try { src = require('./content/' + id + '.js'); } catch (e) { errors.push('deck ' + id + ': cannot load content/' + id + '.js: ' + e.message); return null; }
+  const d = src.deck || {}, o = OUTLINE[d.id], w = 'deck ' + d.id;
+  if (d.id !== id) errors.push('deck ' + id + ': content/' + id + '.js declares deck id ' + d.id);
+  // A deck may carry its own sources: merged into SRC, never overriding a shared key.
+  for (const k in (src.sources || {})) {
+    if (SRC[k]) errors.push(w + ': source key ' + k + ' already exists'); else SRC[k] = src.sources[k];
+    const sv = src.sources[k];
+    if (!Array.isArray(sv) || sv.length !== 3 || !/^https?:\/\//.test(sv[1]) || ['Read', 'Relayed', 'Inferred'].indexOf(sv[2]) === -1) errors.push(w + ': source ' + k + ' must be [title, url, Read|Relayed|Inferred]');
+    else if (bareAcronym(sv[0])) errors.push(w + ': bare colliding acronym in source ' + k);
+    if (k.indexOf(d.id) !== 0) errors.push(w + ': source key ' + k + ' should start with the deck id ' + d.id);
+  }
+  const sec = [].concat(...Object.keys(L.sections).map(lane => L.sections[lane].filter(s => s.deck === d.id).map(s => Object.assign({ lane }, s))))[0] || {};
+  if (!o) errors.push(w + ': no approved outline');
+  if (laneIds.indexOf(d.lane) === -1) errors.push(w + ': unknown lane ' + d.lane);
+  if (sec.lane !== d.lane && DECKCHECK.indexOf(d.id) === -1) errors.push(w + ': its lane is ' + d.lane + ' but its section is in ' + sec.lane);
+  if (!ID.test(d.id || '') || d.prefix !== d.id || d.qPrefix !== String(d.id).toUpperCase() || d.cPrefix !== String(d.id).toUpperCase() + 'C') errors.push(w + ': bad id or prefixes (prefix ' + d.id + ', qPrefix ' + String(d.id).toUpperCase() + ', cPrefix ' + String(d.id).toUpperCase() + 'C)');
+  if (!d.title || bareAcronym(d.title)) errors.push(w + ': a title with no bare colliding acronym');
+  claim('deck-' + d.id, w);
+  const lv = (x, xw) => { if (badLevels(x.levels)) errors.push(xw + ': levels must be a non-empty list of ' + levelIds.join(', ')); return x.levels; };
+  const srcLessons = src.lessons || [], srcQs = src.questions || [], srcCards = src.cards || [];
+  const lessons = srcLessons.map((l, i) => {
+    const lw = 'lesson ' + l.id + ' (' + d.id + ')'; claim(l.id, lw);
+    if (l.id !== d.prefix + '-' + (i + 1) || !l.title || !Array.isArray(l.body) || !l.body.length) errors.push(lw + ': id ' + d.prefix + '-n in order, title and body required');
+    if (l.status !== 'Draft') errors.push(lw + ': status must be Draft until Kristen reviews');
+    for (const p of (l.body || [])) if (!TIER.test(p)) errors.push(lw + ': every paragraph needs a tier tag: ' + String(p).slice(0, 60));
+    if (!(l.sources || []).length) errors.push(lw + ': at least one source');
+    for (const k of (l.sources || [])) if (!SRC[k]) errors.push(lw + ': unknown source ' + k);
+    return { id: l.id, title: l.title, status: l.status, levels: lv(l, lw), body: (l.body || []).map(p => fill(p, lw)), sources: (l.sources || []).map(k => SRC[k]).filter(Boolean), links: (l.links || []).map(outLink).filter(Boolean) };
+  });
+  if (o && lessons.length !== o.counts.length) errors.push(w + ': ' + o.counts.length + ' lessons in the approved outline, got ' + lessons.length);
+  const lessonOf = lid => srcLessons.find(l => l.id === lid);
+  const pos = [0, 0, 0, 0];
+  const questions = srcQs.map((q, i) => {
+    const qw = 'question ' + q.id + ' (' + d.id + ')'; claim(q.id, qw);
+    if (q.id !== d.qPrefix + '-' + String(i + 1).padStart(2, '0')) errors.push(qw + ': ids must run ' + d.qPrefix + '-01.. in order');
+    const les = lessonOf(q.lesson); if (!les) errors.push(qw + ': unknown lesson ' + q.lesson);
+    if (BLOOM.indexOf(q.level) === -1) errors.push(qw + ': level must be one of ' + BLOOM.join(', '));
+    if (!Array.isArray(q.options) || q.options.length !== 4 || !(q.answer >= 0 && q.answer < 4) || !q.why || words(q.stem) < 6) { errors.push(qw + ': stem of 6+ words, four options, an answer and a why'); return null; }
+    for (let j = 0; j < 4; j++) if (j !== q.answer && !(q.whyNot && q.whyNot[j])) errors.push(qw + ': option ' + j + ' needs a whyNot');
+    if (q.whyNot && q.whyNot[q.answer]) errors.push(qw + ': the answer has a whyNot');
+    pos[q.answer]++;
+    const levels = q.levels || (les && les.levels);
+    const out = { id: q.id, levels: lv({ levels }, qw), lesson: q.lesson, level: q.level, status: q.status === undefined ? 'Draft' : q.status, stem: fill(q.stem, qw), options: q.options.map(x => fill(x, qw)), answer: q.answer, why: fill(q.why, qw), whyNot: {} };
+    for (const j in (q.whyNot || {})) out.whyNot[j] = fill(q.whyNot[j], qw);
+    if (new Set(out.options).size !== 4) errors.push(qw + ': two options print the same text: ' + out.options.join(' | '));
+    return out;
+  }).filter(Boolean);
+  if (o) o.counts.forEach((n, i) => { const got = questions.filter(q => q.lesson === d.prefix + '-' + (i + 1)).length; if (got !== n) errors.push(w + ': lesson ' + d.prefix + '-' + (i + 1) + ' needs ' + n + ' questions (outline), has ' + got); });
+  // Answer keys: the key is at most 1.3 × the longest distractor, strictly longest in at most 30% of a deck, and each
+  // letter is keyed 20–30% of the time.
+  let longest = 0;
+  for (const q of questions) { const Ls = q.options.map(x => x.length), k = Ls[q.answer], other = Math.max(...Ls.filter((x, j) => j !== q.answer));
+    if (k > 1.3 * other) errors.push('question ' + q.id + ' (' + d.id + '): keyed option is ' + (k / other).toFixed(2) + ' times the longest distractor (limit 1.3)');
+    if (Ls.every((x, j) => j === q.answer || x < k)) longest++; }
+  if (longest > Math.floor(0.3 * questions.length)) errors.push(w + ': keyed option is the longest in ' + longest + ' of ' + questions.length + ' questions (limit ' + Math.floor(0.3 * questions.length) + ')');
+  { const n = questions.length, lo = Math.floor(0.2 * n), hi = Math.ceil(0.3 * n);
+    if (pos.some(k => k < lo || k > hi)) errors.push(w + ': keyed answers should spread over A–D, each ' + lo + '–' + hi + ' (got ' + pos.join('/') + ')'); }
+  const cards = srcCards.map((c, i) => {
+    const cw = 'card ' + c.id + ' (' + d.id + ')'; claim(c.id, cw);
+    if (c.id !== d.cPrefix + '-' + String(i + 1).padStart(2, '0') || !c.front || !c.back) errors.push(cw + ': id ' + d.cPrefix + '-nn in order, front and back');
+    return { id: c.id, levels: lv({ levels: c.levels || levelIds.filter(x => srcLessons.some(l => (l.levels || []).indexOf(x) !== -1)) }, cw), front: fill(c.front, cw), back: fill(c.back, cw), status: c.status === undefined ? 'Draft' : c.status };
+  });
+  if (o && cards.length !== o.cards) errors.push(w + ': ' + o.cards + ' cards in the approved outline, got ' + cards.length);
+  const ln = L.lanes.find(x => x.id === d.lane);
+  return { id: d.id, title: d.title, lane: d.lane, laneShort: ln ? ln.short : d.lane, lessons, questions, cards, keyPositions: pos.join('/'), keyLongest: longest };
+}).filter(Boolean);
+for (const dk of DECKS) for (const t of [dk.title].concat(...dk.lessons.map(l => l.body.concat([l.title])), ...dk.questions.map(q => [q.stem, q.why].concat(q.options, Object.values(q.whyNot))), ...dk.cards.map(c => [c.front, c.back]))) {
+  if (/\{\{|NaN|undefined|Infinity/.test(t)) errors.push('deck ' + dk.id + ': unfilled or bad number in: ' + String(t).slice(0, 80));
+  if (bareAcronym(t)) errors.push('deck ' + dk.id + ': bare colliding acronym in: ' + String(t).slice(0, 80));
+}
+const GAMES = [];   // sim ids, filled by the sim blocks below
+const lessonIdSet = new Set([].concat(...DECKS.map(d => d.lessons.map(l => l.id))));
+
+// ---- Numbers and the workforce sim: JS against Python (math/check.js)
+const mc = require('./math/check.js').check(Array.from(used.values()));
+if (mc.errs.length) errors.push('math cross-check failed:\n  ' + mc.errs.slice(0, 20).join('\n  '));
+
+// ---- Shared helpers for the sims (from Run Rate's build.js)
+const usd0 = d => '$' + Math.round(d).toLocaleString('en-US');
+const listText = (a, c) => a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' ' + (c || 'and') + ' ' + a[a.length - 1];
+const simText = (C, V, w) => {
+  const f = (t, ww) => t.replace(/\{([A-Za-z0-9]+)\}/g, (m, k) => { if (!(k in V)) { errors.push(w + ' ' + ww + ': unknown {' + k + '}'); return m; } return String(V[k]); });
+  C.lesson.forEach((p, i) => { if (!TIER.test(p)) errors.push(w + ' lesson ' + (i + 1) + ': needs a tier tag'); });
+  for (const [id] of C.links) if (!lessonIdSet.has(id)) errors.push(w + ': unknown lesson ' + id);
+  if (badLevels(C.levels)) errors.push(w + ': bad levels');
+  if (C.status !== 'Draft') errors.push(w + ': Draft until Kristen reviews');
+  for (const k of C.sources) if (!SRC[k]) errors.push(w + ': unknown source ' + k);
+  const out = { id: C.id, title: C.title, status: C.status, levels: C.levels, blurb: f(C.blurb, 'blurb'), briefing: C.briefing.map((p, i) => f(p, 'briefing ' + i)), lesson: C.lesson.map((p, i) => f(p, 'lesson ' + i)),
+    links: C.links, outside: C.outside.map(outLink).filter(Boolean), sources: C.sources.map(k => SRC[k]) };
+  for (const t of [out.title, out.blurb].concat(out.briefing, out.lesson)) { if (/\{[A-Za-z0-9]+\}|NaN|undefined|null/.test(t)) errors.push(w + ': unfilled text: ' + t.slice(0, 60)); if (bareAcronym(t)) errors.push(w + ': bare colliding acronym in: ' + t.slice(0, 60)); }
+  return { out, f };
+};
+
+// ---- Workforce plan (BNN-1): engine math/workforce.js, checked against math/workforce.py above. Every claim the
+// debrief makes is asserted here, and every number in its text comes from the engine.
+const WF = require('./math/workforce.js'), WFD = require('./data/workforce.json'), WFC = require('./content/workforce.js');
+claim(WFC.id, 'game'); GAMES.push(WFC.id);
+const workforce = (() => {
+  const w = 'workforce', R = mc.workforce, B = R.best, none = R.none, bp = B.plan;
+  const sc = r => WF.score(r, R.t0, R.tb).toFixed(1);
+  const bestBy = f => { let b = null; for (const p of WF.all()) { if (!f(p)) continue; const r = WF.play(WFD, p); if (!b || r.total < b.total) b = r; } return b; };
+  const late = bestBy(p => p[0] === 0), noCon = bestBy(p => p.slice(4, 8).every(x => x === 0)), noHire = bestBy(p => p.slice(0, 4).every(x => x === 0));
+  const noAuto = bestBy(p => p[8] === 0), autoQ2 = bestBy(p => p[8] === 2), noUp = bestBy(p => p[9] === 0);
+  const naive = WF.play(WFD, [2, 2, 2, 0, 0, 0, 0, 0, 0, 0]), allCon = WF.play(WFD, [0, 0, 0, 0, 2, 2, 2, 2, 0, 0]);   // lessons 3 and 4 name these plans
+  const growth = WFD.demand[3] - WFD.demand[0];
+  if (R.ties !== 1) errors.push(w + ': the best plan should be unique (' + R.ties + ')');
+  // Lesson 1: the best plan's shape: hire once in quarter 1, automation from quarter 1, upskilling on.
+  if (!(bp[0] > 0 && bp.slice(1, 4).every(x => x === 0) && bp[8] === 1 && bp[9] === 1 && R.t0 > R.tb)) errors.push(w + ' lesson 1: the best plan should hire only in quarter 1, automate from quarter 1 and upskill (got ' + bp.join('') + ')');
+  // Lesson 2: contractors cover the ramp quarter; hiring no one in quarter 1 scores below 100.
+  if (!(B.rows[1].ramp > 0 && B.rows[1].con > 0 && late.total > R.tb)) errors.push(w + ' lesson 2: contractors should cover quarter 2 while quarter 1 hires ramp');
+  // Lesson 3: hiring the demand growth evenly scores below every single-lever restriction and leaves a large shortfall.
+  if (!(WFD.hire[2] * 3 === growth && naive.short > noHire.short && +sc(naive) < +sc(noHire))) errors.push(w + ' lesson 3: hiring the growth evenly should do worse than the no-hire best');
+  // Lesson 4: no contractors and no hires both score below 100; all contractors scores lowest of the three.
+  if (!(+sc(noCon) < 100 && +sc(noHire) < +sc(noCon) && +sc(allCon) < +sc(noHire) && WFD.contractCost > WFD.salary)) errors.push(w + ' lesson 4: no contractors > no hires > all contractors in score');
+  // Lessons 5 and 6: without automation, with late automation and without upskilling, the best plan scores below 100.
+  if (!(autoQ2.total > noAuto.total && +sc(autoQ2) < +sc(noAuto) && noAuto.total > R.tb && autoQ2.total > R.tb && noUp.total > R.tb && +sc(noAuto) < 100 && +sc(autoQ2) < 100 && +sc(noUp) < 100)) errors.push(w + ' lessons 5-6: each restriction should cost more than the best plan');
+  if (WF.score(none, R.t0, R.tb) !== 0) errors.push(w + ': doing nothing should score 0');
+  const pct = x => Math.round(x * 100) + '%', num = x => x.toLocaleString('en-US');
+  const conQ = bp.slice(4, 8).map((c, i) => c ? WFD.contract[c] + ' contractors in quarter ' + (i + 1) : null).filter(Boolean);
+  const shortFte = none.rows.reduce((a, r) => a + r.gap, 0);
+  const V = { company: WFD.company, demandText: listText(WFD.demand.map(String)), start: WFD.start, attritionPct: pct(WFD.attrition), noneShortFte: shortFte.toFixed(1),
+    hireText: listText(WFD.hire.map(String), 'or'), conText: listText(WFD.contract.map(String), 'or'), fee: usd0(WFD.fee), rampPct: pct(WFD.ramp), conCost: usd0(WFD.contractCost), salary: usd0(WFD.salary),
+    autoCost: usd0(WFD.automation.cost), autoCut: WFD.automation.cut, autoLag: WFD.automation.lag, upCost: usd0(WFD.upskill.cost), upFte: WFD.upskill.fte, upFrom: WFD.upskill.from, upUplift: usd0(WFD.upskill.uplift),
+    shortCost: usd0(WFD.shortfall), nPlans: num(R.n),
+    bestHire: WFD.hire[bp[0]], bestCon: listText(conQ), bestAutoQ: bp[8], bestSpend: usd0(B.spend), bestShort: usd0(B.short), bestTotal: usd0(B.total), noneTotal: usd0(none.total),
+    lateScore: sc(late), naiveHire: WFD.hire[2], naiveTotal: WFD.hire[2] * 3, conMax: WFD.contract[2], naiveScore: sc(naive), naiveShort: usd0(naive.short),
+    noConScore: sc(noCon), noHireScore: sc(noHire), allConScore: sc(allCon), conPremium: usd0(WFD.contractCost - WFD.salary),
+    noAutoScore: sc(noAuto), autoQ2Score: sc(autoQ2), noUpScore: sc(noUp) };
+  const { out } = simText(WFC, V, w);
+  const text = p => 'hire ' + p.slice(0, 4).map(h => WFD.hire[h]).join('/') + '; contractors ' + p.slice(4, 8).map(c => WFD.contract[c]).join('/') + '; automation ' + (p[8] ? 'from quarter ' + p[8] : 'none') + '; upskilling ' + (p[9] ? 'on' : 'off');
+  const ref = { best: B, late, naive, noCon, noHire, allCon, noAuto, autoQ2, noUp };
+  return Object.assign(out, { data: WFD, t0: R.t0, tb: R.tb, compared: R.compared, noneTotal: none.total,
+    ref: Object.keys(ref).map(k => { const r = ref[k]; return { k, plan: r.plan, text: text(r.plan), total: r.total, spend: r.spend, short: r.short, score: WF.score(r, R.t0, R.tb) }; }) });
+})();
+
+// Engines: no Craft packets or role-plays yet (Phase 4).
+const craft = loadCraft([], { dir: path.join(here, 'build', 'craft'), idPrefix: PREFIX.craft, lessonIds: lessonIdSet, takenIds: new Set() });
+errors.push(...craft.errors);
+const sims = validateSims({ runs: [], roleplays: [], runPrefix: PREFIX.run, rpPrefix: PREFIX.rp, lessonIds: lessonIdSet, takenIds: new Set(craft.ids.concat(GAMES)) });
+errors.push(...sims.errors);
+for (const id of [].concat(craft.ids, sims.ids, GAMES)) if (TAKEN.some(p => new RegExp('^' + p + '-\\d').test(id))) errors.push(id + ': starts with a prefix another app uses');
+
+// Published link ids: the build refuses to drop any.
+const PUB = path.join(here, 'published-ids.json');
+const pub = JSON.parse(fs.readFileSync(PUB, 'utf8'));
+const now = { lanes: laneIds, sections: sectionIds, craft: craft.ids, sims: sims.ids,
+  lessons: [].concat(...DECKS.map(d => d.lessons.map(l => l.id))), questions: [].concat(...DECKS.map(d => d.questions.map(q => q.id))),
+  cards: [].concat(...DECKS.map(d => d.cards.map(c => c.id))), decks: DECKS.map(d => d.id), games: GAMES };
+for (const k of Object.keys(pub)) if (k !== 'note' && !(k in now)) errors.push('published-ids.json has an unknown kind ' + k);
+for (const k of Object.keys(now)) for (const id of (pub[k] || [])) if (now[k].indexOf(id) === -1) errors.push('published ' + k + ' id ' + id + ' is missing; links depend on it');
+if (DECKCHECK.length) { const e = errors.filter(x => DECKCHECK.some(id => x.toLowerCase().indexOf(id) !== -1) || /bare colliding|unfilled|unknown (source|outside)|math cross-check/.test(x)); console.log(e.length ? e.join('\n') : 'deck check clean: ' + DECKCHECK.join(', ') + ' (' + DECKS.filter(d => DECKCHECK.indexOf(d.id) !== -1).map(d => d.id + ' ' + d.lessons.length + '/' + d.questions.length + '/' + d.cards.length + ' keys ' + d.keyPositions + ' longest ' + d.keyLongest).join(', ') + ')'); process.exit(e.length ? 1 : 0); }
+if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
+if (process.argv.includes('--record')) {
+  const rec = { note: pub.note };
+  for (const k of Object.keys(now)) rec[k] = Array.from(new Set((pub[k] || []).concat(now[k])));
+  fs.writeFileSync(PUB, JSON.stringify(rec, null, 1) + '\n');
+  console.log('recorded', Object.keys(now).map(k => rec[k].length + ' ' + k).join(', '));
+}
+
+const read = f => fs.readFileSync(path.join(here, f), 'utf8');
+const kitVersion = read('vendor/study-kit/VERSION').split('\n')[0].trim();
+const bank = { levels: L.levels, lanes: L.lanes, sections: L.sections, planned: L.planned, exam: L.exam, craft: craft.packets, runs: sims.runs, roleplays: sims.roleplays, kitVersion, prefix: PREFIX, decks: DECKS, workforce };
+const LS = String.fromCharCode(0x2028), PS = String.fromCharCode(0x2029);
+const json = JSON.stringify(bank).replace(/<\//g, '<\\/').split(LS).join('\\u2028').split(PS).join('\\u2029');
+const tpl = read('index.src.html');
+for (const t of ['__BANK__', '__STUDY_KIT__', '__SHELL_CSS__', '__KIT_CSS__', '__WF_ENGINE__']) if (tpl.split(t).length !== 2) { console.error('template must contain one ' + t); process.exit(1); }
+const kit = read('vendor/study-kit/study-kit.js').replace(/<\//g, '<\\/');
+const wfEngine = read('math/workforce.js').replace(/<\//g, '<\\/');
+const out = tpl.replace('__SHELL_CSS__', () => read('vendor/study-kit/shell.css')).replace('__KIT_CSS__', () => read('vendor/study-kit/study-kit.css'))
+  .replace('__STUDY_KIT__', () => kit).replace('__WF_ENGINE__', () => wfEngine).replace('__BANK__', () => json);
+fs.mkdirSync(path.join(here, 'build'), { recursive: true });
+fs.writeFileSync(path.join(here, 'build', 'index.html'), out);
+console.log('study-kit', kitVersion, '· lanes', laneIds.length, '(open: ' + L.lanes.filter(l => l.active).map(l => l.id).join(', ') + ') · sections', sectionIds.length,
+  '· decks', DECKS.map(d => d.id + ' ' + d.lessons.length + '/' + d.questions.length + '/' + d.cards.length + ' keys ' + d.keyPositions + ' longest ' + d.keyLongest).join(', ') || 'none', '· craft', craft.packets.length, '· runs', sims.runs.length, '· role-plays', sims.roleplays.length, '· workforce', workforce ? workforce.ref.map(r => r.k + ' ' + r.plan.join('') + ' ' + r.score.toFixed(1)).join(' ') : 'none', '· values checked', mc.n, '· bytes', Buffer.byteLength(out));

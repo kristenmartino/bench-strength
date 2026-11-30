@@ -1,0 +1,53 @@
+// Lanes, levels and planned topics. Ids are link ids: once published they never change (published-ids.json).
+// Lane names use full titles (naming rule, claude/c-suite-series-plan.md); colliding acronyms never appear alone.
+// Lane order is the build order in claude/people-app-plan.md (approved Nov 30): Chief Human Resources Officer, Talent,
+// Total rewards, People and change.
+'use strict';
+module.exports = {
+  // Level tags, the same three as the other executive apps. Items in leveled lanes carry one or more.
+  levels: [
+    { id: 'director', name: 'Director', scope: 'Runs an HR program or a business partner team' },
+    { id: 'vp', name: 'VP', scope: 'Owns the function, the budget and the team' },
+    { id: 'c-level', name: 'C-level', scope: 'Owns the people strategy, the board committee and executive succession' }
+  ],
+  lanes: [
+    { id: 'chief-human-resources-officer', name: 'Chief Human Resources Officer', short: 'Chief Human Resources Officer', active: true, leveled: true, color: '--s-coral',
+      blurb: 'The chair and the HR operating model, workforce planning, the HR budget and technology, the board and its compensation committee, people risk, mergers and restructuring.' },
+    { id: 'talent', name: 'Talent', short: 'Talent', active: false, leveled: true, color: '--s-aqua',
+      blurb: 'Talent acquisition and employer brand, performance management, leadership development and succession, internal mobility and skills, engagement and retention.' },
+    { id: 'total-rewards', name: 'Total rewards', short: 'Total rewards', active: false, leveled: true, color: '--s-lime',
+      blurb: 'Pay philosophy and structures, pay equity and transparency, incentive design, benefits strategy and cost, equity and executive pay. Not legal advice.' },
+    { id: 'people-and-change', name: 'People and change', short: 'People and change', active: true, leveled: true, color: '--s-lilac',
+      blurb: 'Org design, spans and layers, change management, employee relations and labor, workplace investigations, hybrid work and policy. Not legal advice.' }
+  ],
+  // Built sections, by lane. Section ids are link ids (lane-section) and never change once published. Phase 1 sections
+  // approved Nov 30 (claude/bench-strength-phase1-proposal.md).
+  sections: {
+    'chief-human-resources-officer': [
+      { id: 'operating-model', title: 'The HR operating model', kind: 'Deck', deck: 'hom1', phase: 1 },
+      { id: 'workforce-sim', title: 'Workforce plan', kind: 'Simulation', route: '#run-bnn-1', phase: 1 }
+    ],
+    'people-and-change': [
+      { id: 'org-design', title: 'Org design, spans and layers', kind: 'Deck', deck: 'ogd1', phase: 1 }
+    ]
+  },
+  // Planned topics shown on a lane screen until they are built. Text only: no link ids. From the plan's lanes and phases
+  // (Read, claude/people-app-plan.md). Phase 1 is the approved taster; its outline comes next.
+  planned: {
+    'chief-human-resources-officer': [
+      { title: 'The chair, workforce planning, the HR budget and technology, the board and compensation committee, people risk, mergers and restructuring', kind: 'Decks', phase: 2 }
+    ],
+    'talent': [
+      { title: 'Talent acquisition, performance, leadership development and succession, mobility and skills, engagement and retention', kind: 'Decks', phase: 3 }
+    ],
+    'total-rewards': [
+      { title: 'Pay structures, pay equity and transparency, incentives, benefits, executive pay', kind: 'Decks', phase: 3 },
+      { title: 'Merit and promotion budget', kind: 'Simulation', phase: 3 }
+    ],
+    'people-and-change': [
+      { title: 'Change management, employee relations and labor, investigations, hybrid work', kind: 'Decks', phase: 4 },
+      { title: 'SHRM-SCP-shaped decks with a timed mock; Craft packets and role-plays', kind: 'Practice', phase: 4 }
+    ]
+  },
+  exam: {}
+};

@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bench Strength</title>
+<style>
+__SHELL_CSS__
+__KIT_CSS__
+/* Bench Strength additions (from Run Rate's shell, which came from Throughput's) */
+.lanelist { display: grid; gap: 10px; }
+.lanebtn { appearance: none; width: 100%; text-align: left; cursor: pointer; background: var(--sheet); color: var(--ink);
+  border: 1px solid var(--rule); border-left: 6px solid var(--deck); border-radius: var(--r); padding: 12px 14px; display: grid; gap: 4px; min-height: 64px; }
+.lanebtn:hover:not(:disabled) { border-color: var(--marker); border-left-color: var(--deck); }
+.lanebtn:disabled { cursor: default; opacity: .6; border-left-style: dashed; }
+.lanebtn .nm { font-weight: 700; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+.lanebtn .bl { color: var(--muted); font-size: 14px; line-height: 1.35; }
+.lanebtn .st { font-family: var(--f-mono); font-size: 12px; color: var(--marker); font-weight: 600; }
+.lanebtn:disabled .st { color: var(--muted); }
+.secrow { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.secrow:last-child { border-bottom: 0; }
+.secrow .top { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; justify-content: space-between; }
+.secrow b { font-size: 16px; overflow-wrap: anywhere; }
+.soon { font-family: var(--f-mono); font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); white-space: nowrap; }
+.k { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.soon { font-family: var(--f-mono); font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); white-space: nowrap; }
+.items { display: grid; gap: 8px; margin-top: 6px; }
+.itemrow { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--board); color: var(--ink); text-decoration: none; min-height: 44px; }
+.itemrow:hover { border-color: var(--marker); }
+.itemrow .top { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; justify-content: space-between; }
+.itemrow b { font-size: 15.5px; overflow-wrap: anywhere; }
+.prose p { font-size: 16px; line-height: 1.55; }
+.stem { font-size: 17px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.src { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; overflow-wrap: anywhere; }
+.lvchip { font-family: var(--f-mono); font-size: 11.5px; padding: 2px 7px; border-radius: 999px; background: var(--sunk); color: var(--muted); }
+.stat { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.stat > div { background: var(--board); border: 1px solid var(--rule); border-radius: 10px; padding: 8px 10px; display: grid; gap: 2px; min-width: 0; }
+.stat .v { font-family: var(--f-display); font-weight: 780; font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat .l { color: var(--muted); font-size: 13px; }
+.flash { min-height: 150px; display: grid; gap: 10px; align-content: center; text-align: center; }
+.flash .front { font-family: var(--f-display); font-weight: 780; font-size: 22px; overflow-wrap: anywhere; }
+.flash .back { font-size: 16.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; }
+table.t { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+table.t th, table.t td { padding: 6px 8px; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
+table.t th:first-child, table.t td:first-child { text-align: left; }
+table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
+.foot { color: var(--muted); font-size: 13px; display: grid; gap: 6px; }
+/* Capacity and comp plans */
+.qrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.qrow:last-child { border-bottom: 0; }
+.step { display: flex; align-items: center; gap: 6px; }
+.step .btn { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+.step .n { min-width: 2ch; text-align: center; font-family: var(--f-display); font-weight: 760; font-size: 20px; font-variant-numeric: tabular-nums; }
+.choices { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.choices .tog { min-height: 44px; white-space: normal; text-align: center; }
+.chk { white-space: nowrap; }
+/* Workforce sim (BNN-1) */
+.wq { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); }
+.wq .hd { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; justify-content: space-between; }
+.wq .hd b { font-size: 16px; overflow-wrap: anywhere; }
+.wq .amt { font-family: var(--f-display); font-weight: 760; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lvls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.lvls .tog { min-height: 44px; white-space: normal; text-align: left; display: grid; gap: 2px; padding: 6px 10px; }
+.lvls .tog small { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.meter { height: 10px; border-radius: 999px; background: var(--sunk); overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--marker); }
+.meter.over > span { background: var(--warn); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>const BANK = __BANK__;</script>
+<script>__STUDY_KIT__</script>
+<script>__WF_ENGINE__</script>
+<script>
+(function () {
+  'use strict';
+  const K = window.StudyKit, WE = window.WF, app = document.getElementById('app');
+  const APP = 'bench-strength';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]));
+  const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const LANES = BANK.lanes, SECTIONS = BANK.sections, PLANNED = BANK.planned, DECKS = BANK.decks, WFB = BANK.workforce, WFD = WFB.data;
+  const laneById = id => LANES.find(l => l.id === id);
+  const deckById = id => DECKS.find(d => d.id === id);
+  const QS = {}, LESSONS = {}, CARDS = {};
+  DECKS.forEach(d => { d.questions.forEach(q => { QS[q.id] = Object.assign({ deck: d.id }, q); }); d.lessons.forEach(l => { LESSONS[l.id] = Object.assign({ deck: d.id }, l); }); d.cards.forEach(c => { CARDS[c.id] = Object.assign({ deck: d.id }, c); }); });
+  const usd = d => '$' + Math.round(d).toLocaleString('en-US');
+  let SCREEN = 'home', VIEW = {}, SAMPLE = null;
+
+  // ---- stores (study-kit's save helper): prefs, deck progress, the workforce sim. One document each under data/users/<uid>/.
+  const status = () => { for (const [id, st] of [['prefs-saved', prefs], ['deck-saved', decks], ['wf-saved', wf]]) { const el = document.getElementById(id); if (el && st) el.textContent = st.statusText(); } };
+  const keep = ok => x => { const o = {}; if (!x || typeof x !== 'object') return o; for (const k in x) if (ok(k) && x[k] && typeof x[k] === 'object' && typeof x[k].ts === 'number') o[k] = JSON.parse(JSON.stringify(x[k])); return o; };
+  const prefs = K.save.createStore({ localKey: APP + ':prefs:v1', doc: 'prefs', field: 'prefs', normalize: keep(k => k === 'lane' || k === 'levels'),
+    onRemote() { if (SCREEN === 'home' || SCREEN === 'lane') host.keepScroll(); }, onStatus: () => status() });
+  const decks = K.save.createStore({ localKey: APP + ':decks:v1', doc: 'decks', field: 'decks', normalize: keep(k => !!(QS[k] || CARDS[k])),
+    onRemote() { if (['deck', 'lesson', 'lane', 'cards'].indexOf(SCREEN) !== -1) host.keepScroll(); }, onStatus: () => status() });
+  // The workforce sim: the plan being built ('draft': ten digits), the last submitted plan and the best score.
+  const wf = K.save.createStore({ localKey: APP + ':wf:v1', doc: 'wf', field: 'wf', normalize: keep(k => /^(draft|last|best)$/.test(k)),
+    onRemote() { if (SCREEN === 'wf' || SCREEN === 'lane') host.keepScroll(); }, onStatus: () => status() });
+  prefs.loadLocal(); decks.loadLocal(); wf.loadLocal();
+
+  // ---- theme (this device only)
+  const THEME_KEY = APP + ':theme';
+  function theme() { try { return localStorage.getItem(THEME_KEY) || 'system'; } catch (e) { return 'system'; } }
+  function applyTheme(t) { if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); }
+  applyTheme(theme());
+
+  const host = {
+    esc,
+    screen: () => SCREEN,
+    view: () => VIEW,
+    go(screen, view) { SCREEN = screen; VIEW = view || {}; render(); window.scrollTo(0, 0); },
+    render: () => render(),
+    keepScroll() { const y = window.scrollY; render(); window.scrollTo(0, y); },
+    paint(html) { app.innerHTML = html; },
+    header: (title, act, id, label, meta) => '<div class="playtop"><div class="wrap"><button class="iconbtn" data-act="' + act + '"' + (id ? ' data-id="' + esc(id) + '"' : '') + ' aria-label="' + esc(label) + '">' + X + '</button><h1 class="ttl">' + esc(title) + '</h1><span class="meta">' + esc(meta || '') + '</span></div></div>',
+    listHeader: title => '<div class="playtop"><div class="wrap"><button class="iconbtn" data-act="home" aria-label="Back to start">' + X + '</button><h1 class="ttl">' + esc(title) + '</h1><span class="meta"></span></div></div>',
+    sampler: () => SAMPLE,
+    samplerGone() { SAMPLE = null; },
+    toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); },
+    // In-page dialog: the claude.ai artifact frame refuses window.confirm (it returns without asking), so a native
+    // confirm would make every confirmed action do nothing there (found on Throughput's live page, Nov 24).
+    confirm(title, body, ok, cb) {
+      const prev = document.activeElement, d = document.createElement('div');
+      d.className = 'cfm'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'cfm-t'); d.setAttribute('aria-describedby', 'cfm-b');
+      d.innerHTML = '<div class="cfm-box"><h2 id="cfm-t">' + esc(title) + '</h2><p id="cfm-b">' + esc(body) + '</p><div class="row"><button class="btn btn-primary" data-cfm="ok">' + esc(ok || 'OK') + '</button><button class="btn" data-cfm="cancel">Cancel</button></div></div>';
+      const close = yes => { d.remove(); document.removeEventListener('keydown', key, true); if (prev && prev.focus) try { prev.focus(); } catch (e) {} if (yes) cb(); };
+      const key = e => { if (e.key === 'Escape') { e.preventDefault(); close(false); } else if (e.key === 'Tab') { const b = d.querySelectorAll('button'); if (e.shiftKey ? document.activeElement === b[0] : document.activeElement === b[b.length - 1]) { e.preventDefault(); (e.shiftKey ? b[b.length - 1] : b[0]).focus(); } } };
+      d.addEventListener('click', e => { const t = e.target.closest('[data-cfm]'); if (t) close(t.dataset.cfm === 'ok'); else if (e.target === d) close(false); });
+      document.addEventListener('keydown', key, true); document.body.appendChild(d); d.querySelector('[data-cfm="cancel"]').focus();
+    },
+    copy(text, msg) { try { navigator.clipboard.writeText(text).then(() => host.toast(msg), () => host.toast(text)); } catch (e) { host.toast(text); } },
+    linkBase: '',
+    lessonTitle: id => (LESSONS[id] || {}).title || null,
+    fmtDate: ts => { try { return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); } catch (e) { return ''; } },
+    icon: { ok: '✓', bad: '✗' }
+  };
+
+  // Engines: role-play rules and scoring options all on, as in Inspect & Adapt, Blast Radius and Throughput.
+  const craft = K.craft.create({ packets: BANK.craft, appKey: APP, keyStyle: 'slug', domain: 'people leadership and HR', factsSubject: 'the workforce, the HR function, pay, policies or people', host });
+  const sims = K.sims.create({ runs: BANK.runs, roleplays: BANK.roleplays, appKey: APP, runNoun: 'Simulation', rpHeading: 'Role-plays', host,
+    roleplay: { learner: 'people leader', rules: ['guarded', 'noCoaching', 'noUnpromptedOffer'], scoring: ['outcomeAgreesWithScore', 'verifiedQuotes'] } });
+
+  // ---- level filter: Director / VP / C-level, one saved preference ('levels'). Items with no tags always show.
+  const draftChip = x => x && x.status === 'Draft' ? '<span class="cchip draft">Draft</span>' : '';
+  const LEVELS = BANK.levels, ALL = LEVELS.map(l => l.id);
+  function levels() { const p = prefs.get('levels'); const v = p && Array.isArray(p.v) ? p.v.filter(x => ALL.indexOf(x) !== -1) : []; return v.length ? v : ALL.slice(); }
+  const showFor = x => { if (!x || !x.levels) return true; const on = levels(); return x.levels.some(v => on.indexOf(v) !== -1); };
+  const vis = arr => arr.filter(showFor);
+  const levelName = id => (LEVELS.find(l => l.id === id) || {}).name || id;
+  const lvChips = ids => ids ? ids.map(id => '<span class="lvchip">' + esc(levelName(id)) + '</span>').join('') : '';
+  const hiddenNote = n => n ? '<p class="note">' + n + ' more hidden by the level filter.</p>' : '';
+  function levelFilter() {
+    const on = levels();
+    return '<section aria-labelledby="lv-h"><div class="section-h"><h2 id="lv-h">Level</h2><span class="hint">Shows items tagged for the levels you pick</span></div>' +
+      '<div class="toggles" role="group" aria-label="Level filter">' + LEVELS.map(l => '<button class="tog" data-act="level" data-id="' + l.id + '" aria-pressed="' + (on.indexOf(l.id) !== -1) + '" title="' + esc(l.scope) + '">' + esc(l.name) + '</button>').join('') + '</div>' +
+      '<p class="note" style="margin-top:8px">' + LEVELS.filter(l => on.indexOf(l.id) !== -1).map(l => '<b>' + esc(l.name) + '</b>: ' + esc(l.scope).toLowerCase()).join('. ') + '.</p></section>';
+  }
+
+  const itemRow = (href, title, meta, st, lv) => '<a class="itemrow" href="' + esc(href) + '"><span class="top"><b>' + esc(title) + '</b>' + draftChip({ status: st }) + '</span>' + (meta ? '<span class="k">' + esc(meta) + '</span>' : '') + (lv ? '<span class="row">' + lvChips(lv) + '</span>' : '') + '</a>';
+  // Deck progress: a question counts as right if its last answer was right. Counts follow the level filter.
+  const qRec = id => decks.get(id);
+  const deckStats = d => { const qs = vis(d.questions), cs = vis(d.cards), seen = qs.filter(q => qRec(q.id)), right = seen.filter(q => qRec(q.id).last === 1); const got = cs.filter(c => (decks.get(c.id) || {}).mark === 'got').length; return { n: qs.length, seen: seen.length, right: right.length, cards: cs.length, got }; };
+  const lessonStats = (d, l) => { const qs = vis(d.questions).filter(q => q.lesson === l.id); return { n: qs.length, right: qs.filter(q => (qRec(q.id) || {}).last === 1).length }; };
+
+  function renderHome() {
+    const last = prefs.get('lane');
+    app.innerHTML = '<header class="mast"><div class="wrap"><div class="brand">Bench Strength</div><p class="sub">People leadership: the Chief Human Resources Officer chair, talent, total rewards, and people and change.</p>' +
+      '<div class="pills"><span class="pill">study-kit <b>' + esc(BANK.kitVersion) + '</b></span><span class="pill" id="prefs-saved">' + esc(prefs.statusText()) + '</span></div></div></header>' +
+      '<main class="wrap">' +
+      '<section aria-labelledby="ln-h"><div class="section-h"><h2 id="ln-h">Lanes</h2><span class="hint">Built in this order</span></div><div class="lanelist">' +
+      LANES.map(l => '<button class="lanebtn" style="--deck:var(' + l.color + ')" data-act="lane" data-id="' + l.id + '"' + (l.active ? '' : ' disabled aria-disabled="true"') + '>' +
+        '<span class="nm">' + esc(l.name) + '</span><span class="bl">' + esc(l.blurb) + '</span>' +
+        '<span class="st">' + (l.active ? (last && last.v === l.id ? 'Open · last visited' : 'Open') : 'Later') + '</span></button>').join('') +
+      '</div></section>' + foot() + '</main>';
+  }
+  // Craft packets and role-plays listed in a lane section (Phase 4 will use it), as in Run Rate and Throughput.
+  const inSec = (arr, lane, sec) => arr.filter(x => x.lane === lane && x.section === sec);
+  const EXTRA = [
+    [BANK.craft, p => '#packet-' + p.id.toLowerCase(), p => 'Craft packet · ' + p.stages.length + ' stages · you are the ' + p.role],
+    [BANK.roleplays, r => '#rp-' + r.id.toLowerCase(), r => 'Role-play · Claude plays ' + r.role]
+  ];
+  function extraItems(lane, sec) {
+    for (const [arr, href, meta] of EXTRA) { const all = inSec(arr, lane, sec); if (all.length) { const on = vis(all); return on.map(x => itemRow(href(x), x.title, meta(x), x.status, x.levels)).join('') + hiddenNote(all.length - on.length); } }
+    return null;
+  }
+  function renderLane() {
+    const l = laneById(VIEW.id);
+    if (!l || !l.active) return host.go('home', {});
+    const secs = SECTIONS[l.id] || [], plan = PLANNED[l.id] || [];
+    app.innerHTML = host.header(l.short, 'home', '', 'Back to lanes', '') +
+      '<main class="wrap"><section class="card" style="display:grid;gap:10px"><h2 class="ttl" style="font-size:19px">' + esc(l.name) + '</h2><p class="note">' + esc(l.blurb) + '</p>' +
+      (BANK.exam[l.id] ? '<p class="note"><b>The exam:</b> ' + esc(BANK.exam[l.id]) + '</p>' : '') + '</section>' + (l.leveled ? levelFilter() : '') +
+      (secs.length ? '<section aria-labelledby="sc-h"><div class="section-h"><h2 id="sc-h">Sections</h2><span class="hint">Draft items are not yet reviewed</span></div><div class="card" style="padding-block:4px">' +
+        secs.map(s => { const d = s.kind === 'Deck' && deckById(s.deck), st = d && deckStats(d), sim = s.kind === 'Simulation' && SIMS[s.route], simOn = sim && showFor(sim.B);
+          return '<div class="secrow" id="' + esc(l.id + '-' + s.id) + '"><div class="top"><b>' + esc(s.title) + '</b><span class="k">' + esc(s.kind) + '</span></div><div class="items">' +
+            (d ? itemRow('#deck-' + d.id, d.title + ' deck', vis(d.lessons).length + ' lessons at your levels · ' + st.right + ' of ' + st.n + ' right', 'Draft')
+              : simOn ? itemRow(s.route, sim.B.title, sim.meta(), sim.B.status, sim.B.levels)
+              : (extraItems(l.id, s.id) || hiddenNote(1))) + '</div></div>'; }).join('') + '</div></section>' : '') +
+      (plan.length ? '<section aria-labelledby="pl-h"><div class="section-h"><h2 id="pl-h">Planned</h2><span class="hint">Not built yet</span></div><div class="card" style="padding-block:4px">' +
+        plan.map(p => '<div class="secrow planrow"><div class="top"><b>' + esc(p.title) + '</b><span class="soon">Phase ' + p.phase + '</span></div><span class="k">' + esc(p.kind) + '</span></div>').join('') + '</div></section>' : '') +
+      foot() + '</main>';
+  }
+
+  // ---- decks
+  function renderDeck() {
+    const d = deckById(VIEW.id); if (!d) return host.go('home', {});
+    const st = deckStats(d), ls = vis(d.lessons);
+    app.innerHTML = host.header(d.title, 'lane', d.lane, 'Back to the ' + d.laneShort + ' lane', 'Draft') +
+      '<main class="wrap"><section class="card" style="display:grid;gap:10px"><div class="row"><span class="cchip draft">Draft</span><span class="lvchip">' + esc(d.laneShort) + '</span></div>' +
+      '<div class="stat"><div><span class="v">' + st.right + '/' + st.n + '</span><span class="l">questions right (last try)</span></div><div><span class="v">' + st.got + '/' + st.cards + '</span><span class="l">cards marked Got it</span></div></div>' +
+      '<div class="row"><button class="btn btn-primary" data-act="practice" data-id="' + d.id + '">Practice 10</button><a class="btn" href="#cards-' + d.id + '">Recall cards</a></div>' +
+      '<p class="note" id="deck-saved">' + esc(decks.statusText()) + '</p></section>' + levelFilter() +
+      '<section aria-labelledby="ls-h"><div class="section-h"><h2 id="ls-h">Lessons</h2><span class="hint">Tagged by level</span></div><div class="items">' +
+      ls.map(l => { const s = lessonStats(d, l); return itemRow('#lesson-' + l.id, l.title, s.n + ' questions · ' + s.right + ' right', l.status, l.levels); }).join('') + hiddenNote(d.lessons.length - ls.length) + '</div></section>' + foot() + '</main>';
+  }
+  function saveAnswer(id, right) { const r = qRec(id) || { n: 0, right: 0 }; decks.put(id, { ts: Date.now(), n: (r.n || 0) + 1, right: (r.right || 0) + (right ? 1 : 0), last: right ? 1 : 0 }); }
+  const PICKS = {};   // lesson answers shown on this visit
+  function questionCard(q, pick, act) {
+    const done = pick !== undefined;
+    return '<section class="card" style="display:grid;gap:10px" id="q-' + esc(q.id.toLowerCase()) + '"><div class="row"><span class="qid">' + esc(q.id) + '</span>' + draftChip(q) + '<span class="lvchip">' + esc(q.level) + '</span>' + lvChips(q.levels) + '</div><p class="stem">' + esc(q.stem) + '</p><div class="opts" role="group" aria-label="Options">' +
+      q.options.map((o, j) => { const cls = !done ? '' : j === q.answer ? ' is-correct' : j === pick ? ' is-wrong' : '';
+        return '<button class="opt' + cls + '" data-act="' + act + '" data-id="' + esc(q.id) + '" data-j="' + j + '"' + (done ? ' disabled' : '') + '><span class="key" aria-hidden="true">' + 'ABCD'[j] + '</span><span>' + esc(o) +
+          (done && j === q.answer ? '<span class="tag">Answer</span>' : done && j === pick ? '<span class="tag">Your pick</span>' : '') + '</span></button>'; }).join('') + '</div>' +
+      (done ? '<p class="verdict ' + (pick === q.answer ? 'ok' : 'bad') + '">' + (pick === q.answer ? 'Right' : 'Not quite') + '</p><p>' + esc(q.why) + '</p>' + (pick !== q.answer ? '<p class="note">' + esc(q.whyNot[pick]) + '</p>' : '') : '') + '</section>';
+  }
+  function renderLesson() {
+    const l = LESSONS[VIEW.id]; if (!l) return host.go('home', {});
+    const d = deckById(l.deck), i = d.lessons.findIndex(x => x.id === l.id), next = d.lessons[i + 1];
+    const qs = vis(d.questions).filter(q => q.lesson === l.id), qAll = d.questions.filter(q => q.lesson === l.id);
+    app.innerHTML = host.header(d.title, 'deck', d.id, 'Back to the ' + d.title + ' deck', (i + 1) + ' of ' + d.lessons.length) +
+      '<main class="wrap"><article class="card prose" style="display:grid;gap:12px"><div class="row">' + draftChip(l) + lvChips(l.levels) + '</div><h2 class="ttl" style="font-size:20px">' + esc(l.title) + '</h2>' +
+      l.body.map(p => '<p>' + esc(p) + '</p>').join('') +
+      (l.links.length ? '<h3 class="k">Linked from the other apps</h3><ul class="src">' + l.links.map(x => '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>').join('') + '</ul>' : '') +
+      '<h3 class="k">Sources</h3><ul class="src">' + l.sources.map(s => '<li><a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a> <span class="lvchip">' + esc(s[2]) + '</span></li>').join('') + '</ul></article>' +
+      '<section aria-labelledby="lq-h" style="display:grid;gap:12px"><div class="section-h"><h2 id="lq-h">Check yourself</h2><span class="hint">' + qs.length + ' questions</span></div>' + qs.map(q => questionCard(q, PICKS[q.id], 'pick')).join('') + hiddenNote(qAll.length - qs.length) + '</section>' +
+      '<div class="row">' + (next ? '<a class="btn btn-primary" href="#lesson-' + esc(next.id) + '">Next: ' + esc(next.title) + '</a>' : '<button class="btn btn-primary" data-act="practice" data-id="' + d.id + '">Practice 10 from the deck</button>') + '<a class="btn" href="#deck-' + esc(d.id) + '">Back to the deck</a></div>' + foot() + '</main>';
+  }
+  // Practice: ten questions, unseen first, then last-wrong, then the rest; shuffled within each group.
+  function practiceSet(d) {
+    const sh = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const g = k => vis(d.questions).filter(q => { const r = qRec(q.id); return k === 0 ? !r : k === 1 ? r && r.last === 0 : r && r.last === 1; });
+    return [].concat(sh(g(0)), sh(g(1)), sh(g(2))).slice(0, 10).map(q => q.id);
+  }
+  function renderPractice() {
+    const d = deckById(VIEW.deck); if (!d || !VIEW.ids) return host.go('deck', { id: (d || DECKS[0]).id });
+    const ids = VIEW.ids, i = VIEW.i || 0, picks = VIEW.picks || {};
+    if (i >= ids.length) {
+      const right = ids.filter(id => picks[id] === QS[id].answer).length;
+      app.innerHTML = host.header('Practice', 'deck', d.id, 'Back to the deck', 'Done') + '<main class="wrap"><section class="card" style="display:grid;gap:10px"><h2 class="ttl" style="font-size:20px">' + right + ' of ' + ids.length + ' right</h2>' +
+        '<ul class="src">' + ids.map(id => '<li><a href="#lesson-' + esc(QS[id].lesson) + '">' + esc(id) + '</a> ' + (picks[id] === QS[id].answer ? '✓' : '✗ review ' + esc(LESSONS[QS[id].lesson].title)) + '</li>').join('') + '</ul>' +
+        '<div class="row"><button class="btn btn-primary" data-act="practice" data-id="' + d.id + '">Practice 10 more</button><a class="btn" href="#deck-' + d.id + '">Back to the deck</a></div></section>' + foot() + '</main>';
+      return;
+    }
+    const q = QS[ids[i]], pick = picks[q.id];
+    app.innerHTML = host.header('Practice · ' + d.title, 'deck', d.id, 'Back to the deck', (i + 1) + '/' + ids.length) + '<main class="wrap" style="display:grid;gap:12px">' + questionCard(q, pick, 'ppick') +
+      (pick !== undefined ? '<div class="row"><button class="btn btn-primary" data-act="pnext">' + (i + 1 < ids.length ? 'Next question' : 'See the result') + '</button><a class="btn btn-quiet" href="#lesson-' + esc(q.lesson) + '">Open the lesson</a></div>' : '') + foot() + '</main>';
+  }
+  const cardList = () => { const d = deckById(VIEW.id); return d ? vis(d.cards).filter(c => !VIEW.again || (decks.get(c.id) || {}).mark === 'again') : []; };
+  function renderCards() {
+    const d = deckById(VIEW.id); if (!d) return host.go('home', {});
+    const list = cardList(), i = Math.min(VIEW.i || 0, Math.max(0, list.length - 1)), c = list[i], st = deckStats(d);
+    app.innerHTML = host.header('Recall cards · ' + d.title, 'deck', d.id, 'Back to the deck', list.length ? (i + 1) + '/' + list.length : '0') +
+      '<main class="wrap" style="display:grid;gap:12px"><div class="row"><span class="cchip draft">Draft</span><span class="k">' + st.got + ' of ' + st.cards + ' marked Got it</span>' +
+      '<button class="tog" data-act="cards-only" aria-pressed="' + !!VIEW.again + '">Only cards marked Again</button></div>' +
+      (c ? '<section class="card flash" aria-live="polite"><span class="qid">' + esc(c.id) + '</span><div class="front">' + esc(c.front) + '</div>' + (VIEW.flip ? '<div class="back">' + esc(c.back) + '</div>' : '') + '</section>' +
+        (VIEW.flip ? '<div class="row"><button class="btn" data-act="card-mark" data-id="again">Again</button><button class="btn btn-primary" data-act="card-mark" data-id="got">Got it</button></div>'
+          : '<div class="row"><button class="btn btn-primary" data-act="card-flip">Show the answer</button><button class="btn btn-quiet" data-act="card-skip">Skip</button></div>')
+        : '<p class="note">No cards marked Again.</p>') +
+      '<p class="note" id="deck-saved">' + esc(decks.statusText()) + '</p>' + foot() + '</main>';
+  }
+
+  // ---- Shared bits for the sims (from Run Rate)
+  const simBack = route => { const p = prefs.get('lane'), has = id => (SECTIONS[id] || []).some(s => s.route === route); if (p && laneById(p.v) && has(p.v)) return p.v; const l = LANES.find(x => x.active && has(x.id)); return l ? l.id : LANES[0].id; };
+  const statRow = (id, rows) => '<div class="stat" id="' + id + '">' + rows.map(x => '<div><span class="v">' + esc(x[1]) + '</span><span class="l">' + esc(x[0]) + '</span></div>').join('') + '</div>';
+  const readNext = B => (B.links.length || B.outside.length ? '<h3 class="k">Read next</h3><ul>' + B.links.map(l => LESSONS[l[0]] ? '<li><a href="#lesson-' + esc(l[0]) + '">' + esc(l[1]) + '</a></li>' : '').join('') + B.outside.map(x => '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>').join('') + '</ul>' : '') +
+    (B.sources.length ? '<h3 class="k">Sources</h3><ul class="src">' + B.sources.map(x => '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a> <span class="lvchip">' + esc(x[2]) + '</span></li>').join('') + '</ul>' : '');
+  const briefCard = B => '<section class="card prose" style="display:grid;gap:10px"><div class="row">' + draftChip(B) + '<span class="lvchip">Simulation</span>' + lvChips(B.levels) + '</div>' + B.briefing.map(p => '<p>' + esc(p) + '</p>').join('') + '</section>';
+
+  // ---- Workforce plan (BNN-1, app-side engine math/workforce.js; Phase 1, approved Nov 30)
+  // A plan is ten digits: a hiring level 0-3 per quarter, a contractor level 0-2 per quarter, automation 0-2, upskilling 0-1.
+  const WF_RV = 1, wfCur = v => v && v.rv === WF_RV ? v : undefined, NONE10 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const okPlan = p => Array.isArray(p) && p.length === 10 && p.every((x, i) => x === Math.floor(x) && x >= 0 && x < WE.N[i]);
+  const wfDraft = () => { const d = wfCur(wf.get('draft')); return d && okPlan(d.plan) ? d.plan.slice() : NONE10.slice(); };
+  const wfSave = plan => wf.put('draft', { ts: Date.now(), rv: WF_RV, plan });
+  const fte = x => (Math.round(x * 10) / 10).toLocaleString('en-US');
+  const wfMeta = () => { const b = wfCur(wf.get('best')); return '4 quarters · hire, borrow, automate, upskill' + (b ? ' · best ' + b.score.toFixed(1) : ''); };
+  function renderWf() {
+    const last = wfCur(wf.get('last'));
+    if (VIEW.debrief && last && okPlan(last.plan)) return renderWfDebrief(last);
+    const p = wfDraft(), r = WE.play(WFD, p), gap = r.rows.reduce((a, x) => a + x.gap, 0);
+    app.innerHTML = host.header(WFB.title, 'lane', simBack('#run-bnn-1'), 'Back to the lane', 'Draft') + '<main class="wrap" style="display:grid;gap:12px">' + briefCard(WFB) +
+      '<section aria-labelledby="wfl-h" class="card" style="display:grid;gap:8px"><div class="section-h"><h2 id="wfl-h">Your plan so far</h2></div>' +
+      statRow('wf-live', [['Spend on people and programs', usd(r.spend)], ['Short over the year', fte(gap) + ' FTE-quarters'], ['Staff at year end', fte(r.endStaff)]]) + '</section>' +
+      '<section aria-labelledby="wfq-h" style="display:grid;gap:8px"><div class="section-h"><h2 id="wfq-h">Quarter by quarter</h2><span class="hint">Hires start the next quarter</span></div>' +
+      r.rows.map((x, q) => '<div class="wq" id="wq-' + (q + 1) + '"><div class="hd"><b>Quarter ' + (q + 1) + '</b><span class="amt">' + fte(x.capacity) + ' of ' + x.need + ' FTE</span></div>' +
+        '<span class="k">' + (x.gap > 0 ? 'Short ' + fte(x.gap) + ' FTE' : 'Covered') + ' · employees ' + fte(x.full) + (x.ramp ? ' + ' + x.ramp + ' ramping' : '') + (x.upFte ? ' · ' + x.upFte + ' upskilled' : '') + '</span>' +
+        '<h3 class="k">Hire this quarter</h3><div class="choices" role="group" aria-label="Hires in quarter ' + (q + 1) + '">' + WFD.hire.map((v, j) => '<button class="tog" data-act="wf-hire" data-q="' + q + '" data-v="' + j + '" aria-pressed="' + (p[q] === j) + '">' + v + '</button>').join('') + '</div>' +
+        '<h3 class="k">Contractors this quarter</h3><div class="choices" role="group" aria-label="Contractors in quarter ' + (q + 1) + '">' + WFD.contract.map((v, j) => '<button class="tog" data-act="wf-con" data-q="' + q + '" data-v="' + j + '" aria-pressed="' + (p[4 + q] === j) + '">' + v + '</button>').join('') + '</div></div>').join('') + '</section>' +
+      '<section aria-labelledby="wfp-h" class="card" style="display:grid;gap:10px"><div class="section-h"><h2 id="wfp-h">Programs</h2><span class="hint">Chosen once</span></div>' +
+      '<h3 class="k">Automation (' + usd(WFD.automation.cost) + ')</h3><div class="choices" role="group" aria-label="Automation">' + ['None', 'Start in quarter 1', 'Start in quarter 2'].map((t, j) => '<button class="tog" data-act="wf-auto" data-v="' + j + '" aria-pressed="' + (p[8] === j) + '">' + t + '</button>').join('') + '</div>' +
+      '<h3 class="k">Upskilling program (' + usd(WFD.upskill.cost) + ')</h3><div class="choices" role="group" aria-label="Upskilling">' + ['Off', 'On'].map((t, j) => '<button class="tog" data-act="wf-up" data-v="' + j + '" aria-pressed="' + (p[9] === j) + '">' + t + '</button>').join('') + '</div></section>' +
+      '<section class="card" style="display:grid;gap:8px"><div class="row"><button class="btn btn-primary" data-act="wf-submit">Submit this plan</button>' + (last ? '<button class="btn" data-act="wf-debrief">Last plan\'s debrief</button>' : '') + '<button class="btn btn-quiet" data-act="wf-reset">Start over</button></div>' +
+      '<p class="note" id="wf-saved">' + esc(wf.statusText()) + '</p></section>' + foot() + '</main>';
+  }
+  const WF_NAMES = { best: 'Best plan', late: 'Best with no hires in quarter 1', naive: 'Hire the growth evenly', noCon: 'Best with no contractors', noHire: 'Best with no hires', allCon: 'Contractors only, every quarter', noAuto: 'Best without automation', autoQ2: 'Best with automation from quarter 2', noUp: 'Best without upskilling' };
+  const wfText = p => 'Hire ' + p.slice(0, 4).map(h => WFD.hire[h]).join('/') + '; contractors ' + p.slice(4, 8).map(c => WFD.contract[c]).join('/') + '; automation ' + (p[8] ? 'from quarter ' + p[8] : 'none') + '; upskilling ' + (p[9] ? 'on' : 'off');
+  function renderWfDebrief(last) {
+    const plan = last.plan, r = WE.play(WFD, plan), sc = WE.score(r, WFB.t0, WFB.tb), best = wfCur(wf.get('best')), B = WE.play(WFD, WFB.ref[0].plan);
+    const rows = [['You', r, sc]].concat(WFB.ref.map(x => [WF_NAMES[x.k], x, x.score])).sort((a, b) => b[2] - a[2]);
+    app.innerHTML = host.header('Debrief · ' + WFB.title, 'lane', simBack('#run-bnn-1'), 'Back to the lane', sc.toFixed(1)) + '<main class="wrap" style="display:grid;gap:12px">' +
+      '<section class="card" style="display:grid;gap:10px"><div class="row">' + draftChip(WFB) + '</div>' + statRow('wf-score', [['Your score', sc.toFixed(1)], ['Total cost', usd(r.total)], ['Shortfall cost', usd(r.short)], ['Your best so far', best ? best.score.toFixed(1) : '—']]) +
+      '<p class="note" id="wf-verdict">' + (sc >= 100 - 1e-9 ? 'You found the best plan.' : 'The best plan costs ' + usd(r.total - WFB.tb) + ' less. Doing nothing costs ' + usd(WFB.t0) + '.') + '</p></section>' +
+      '<section aria-labelledby="wfx-h"><div class="section-h"><h2 id="wfx-h">Quarter by quarter</h2><span class="hint">You against the best plan</span></div><div class="card scroll" style="padding:4px 8px"><table class="t" id="wf-quarters"><thead><tr><th>Quarter</th><th>Your hires</th><th>Best hires</th><th>Your contractors</th><th>Best contractors</th><th>Your gap</th><th>Best gap</th></tr></thead><tbody>' +
+      r.rows.map((x, q) => '<tr><td>' + (q + 1) + '</td><td>' + x.hires + '</td><td>' + B.rows[q].hires + '</td><td>' + x.con + '</td><td>' + B.rows[q].con + '</td><td>' + fte(x.gap) + '</td><td>' + fte(B.rows[q].gap) + '</td></tr>').join('') +
+      '<tr><td>Programs</td><td colspan="3">Automation ' + (plan[8] ? 'Q' + plan[8] : 'none') + ', upskilling ' + (plan[9] ? 'on' : 'off') + '</td><td colspan="3">Automation ' + (B.plan[8] ? 'Q' + B.plan[8] : 'none') + ', upskilling ' + (B.plan[9] ? 'on' : 'off') + '</td></tr></tbody></table></div></section>' +
+      '<section class="card scroll" style="padding:4px 8px"><table class="t" id="wf-compare"><thead><tr><th>Plan</th><th>Spend</th><th>Shortfall</th><th>Total</th><th>Score</th></tr></thead><tbody>' +
+      rows.map(x => { const q = x[1]; return '<tr' + (x[0] === 'You' ? ' style="font-weight:700"' : '') + '><td>' + esc(x[0]) + '</td><td>' + usd(q.spend) + '</td><td>' + usd(q.short) + '</td><td>' + usd(q.total) + '</td><td>' + x[2].toFixed(1) + '</td></tr>'; }).join('') + '</tbody></table>' +
+      '<ul class="src" style="margin:8px 0">' + WFB.ref.map(x => '<li><b>' + esc(WF_NAMES[x.k]) + ':</b> ' + esc(wfText(x.plan)) + '</li>').join('') + '</ul></section>' +
+      '<article class="card prose" style="display:grid;gap:10px"><h2 class="ttl" style="font-size:18px">What the numbers say</h2>' + WFB.lesson.map(t => '<p>' + esc(t) + '</p>').join('') + readNext(WFB) + '</article>' +
+      '<div class="row"><button class="btn btn-primary" data-act="wf-again">Try another plan</button><a class="btn" href="#lane-' + esc(simBack('#run-bnn-1')) + '">Back to the lane</a></div>' + foot() + '</main>';
+  }
+  const SIMS = { '#run-bnn-1': { B: WFB, meta: () => wfMeta() } };
+
+  function foot() {
+    const t = theme();
+    return '<footer class="foot"><div class="row"><span>Theme:</span>' + ['system', 'light', 'dark'].map(x => '<button class="tog" data-act="theme" data-id="' + x + '" aria-pressed="' + (t === x) + '">' + x[0].toUpperCase() + x.slice(1) + '</button>').join('') + '</div>' +
+      '<p>Engines: study-kit ' + esc(BANK.kitVersion) + '. Claude grading and role-plays work when this page is open in Claude; everything else works without it.</p></footer>';
+  }
+
+  const SCREENS = Object.assign({ home: renderHome, lane: renderLane, deck: renderDeck, lesson: renderLesson, practice: renderPractice, cards: renderCards, wf: renderWf }, craft.screens, sims.screens);
+  const ACT = Object.assign({
+    home() { history.replaceState(null, '', location.pathname + location.search); host.go('home', {}); },
+    lane(t) { const l = laneById(t.dataset.id); if (!l || !l.active) return; prefs.put('lane', { ts: Date.now(), v: l.id }); history.replaceState(null, '', '#lane-' + l.id); host.go('lane', { id: l.id }); },
+    level(t) { const id = t.dataset.id, on = levels(), i = on.indexOf(id); if (i === -1) on.push(id); else if (on.length > 1) on.splice(i, 1); else return host.toast('Keep at least one level on.'); prefs.put('levels', { ts: Date.now(), v: ALL.filter(x => on.indexOf(x) !== -1) }); host.keepScroll(); },
+    theme(t) { try { localStorage.setItem(THEME_KEY, t.dataset.id); } catch (e) { /* storage unavailable */ } applyTheme(t.dataset.id); host.keepScroll(); },
+    deck(t) { history.replaceState(null, '', '#deck-' + t.dataset.id); host.go('deck', { id: t.dataset.id }); },
+    pick(t) { const q = QS[t.dataset.id]; if (!q || PICKS[q.id] !== undefined) return; const j = +t.dataset.j; PICKS[q.id] = j; saveAnswer(q.id, j === q.answer); host.keepScroll(); },
+    practice(t) { const d = deckById(t.dataset.id); history.replaceState(null, '', '#practice-' + d.id); host.go('practice', { deck: d.id, ids: practiceSet(d), i: 0, picks: {} }); },
+    ppick(t) { const q = QS[t.dataset.id]; if (!q || VIEW.picks[q.id] !== undefined) return; const j = +t.dataset.j; VIEW.picks[q.id] = j; saveAnswer(q.id, j === q.answer); host.keepScroll(); },
+    pnext() { VIEW.i = (VIEW.i || 0) + 1; host.render(); window.scrollTo(0, 0); },
+    'card-flip'() { VIEW.flip = true; host.keepScroll(); },
+    'card-skip'() { VIEW.flip = false; VIEW.i = ((VIEW.i || 0) + 1) % Math.max(1, cardList().length); host.keepScroll(); },
+    'card-mark'(t) { const list = cardList(), c = list[Math.min(VIEW.i || 0, list.length - 1)]; if (!c) return;
+      decks.put(c.id, { ts: Date.now(), mark: t.dataset.id }); VIEW.flip = false;
+      if (!(VIEW.again && t.dataset.id === 'got')) VIEW.i = (VIEW.i || 0) + 1;   // in "Again only", a card marked Got it leaves the list
+      if (VIEW.i >= cardList().length) VIEW.i = 0; host.keepScroll(); },
+    'cards-only'() { VIEW.again = !VIEW.again; VIEW.i = 0; VIEW.flip = false; host.keepScroll(); },
+    'wf-hire'(t) { const p = wfDraft(), q = +t.dataset.q, v = +t.dataset.v; if (!(q >= 0 && q <= 3 && v >= 0 && v <= 3)) return; p[q] = v; wfSave(p); host.keepScroll(); },
+    'wf-con'(t) { const p = wfDraft(), q = +t.dataset.q, v = +t.dataset.v; if (!(q >= 0 && q <= 3 && v >= 0 && v <= 2)) return; p[4 + q] = v; wfSave(p); host.keepScroll(); },
+    'wf-auto'(t) { const p = wfDraft(), v = +t.dataset.v; if (!(v >= 0 && v <= 2)) return; p[8] = v; wfSave(p); host.keepScroll(); },
+    'wf-up'(t) { const p = wfDraft(), v = +t.dataset.v; if (!(v >= 0 && v <= 1)) return; p[9] = v; wfSave(p); host.keepScroll(); },
+    'wf-submit'() { const p = wfDraft(), r = WE.play(WFD, p), sc = WE.score(r, WFB.t0, WFB.tb), b = wfCur(wf.get('best')); wf.put('last', { ts: Date.now(), rv: WF_RV, plan: p });
+      if (!b || sc > b.score) wf.put('best', { ts: Date.now(), rv: WF_RV, score: sc }); host.go('wf', { debrief: true }); },
+    'wf-reset'() { host.confirm('Start over?', 'Every quarter goes back to no hires and no contractors, with no programs.', 'Start over', () => { wfSave(NONE10.slice()); host.go('wf', {}); }); },
+    'wf-debrief'() { host.go('wf', { debrief: true }); },
+    'wf-again'() { host.go('wf', {}); }
+  }, craft.actions, sims.actions);
+  function render() { (SCREENS[SCREEN] || renderHome)(); }
+
+  // Routes: dash form only (#lane-chief-human-resources-officer). Craft and Simulations route their own (#craft, #sims).
+  function route(h) {
+    let m;
+    if ((m = /^#lane-([a-z0-9-]+)$/.exec(h || ''))) { const l = laneById(m[1]); if (l && l.active) { host.go('lane', { id: l.id }); return true; } host.go('home', {}); return true; }
+    if ((m = /^#deck-([a-z0-9-]+)$/.exec(h || '')) && deckById(m[1])) { host.go('deck', { id: m[1] }); return true; }
+    if ((m = /^#cards-([a-z0-9-]+)$/.exec(h || '')) && deckById(m[1])) { host.go('cards', { id: m[1], i: 0 }); return true; }
+    if ((m = /^#practice-([a-z0-9-]+)$/.exec(h || '')) && deckById(m[1])) { const d = deckById(m[1]); host.go('practice', { deck: d.id, ids: practiceSet(d), i: 0, picks: {} }); return true; }
+    if ((m = /^#lesson-([a-z][a-z0-9]*-\d+)$/.exec(h || '')) && LESSONS[m[1]]) { host.go('lesson', { id: m[1] }); return true; }
+    if (h === '#run-bnn-1') { host.go('wf', {}); return true; }
+    return craft.route(h) || sims.route(h);
+  }
+  document.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (!t || t.disabled) return; const fn = ACT[t.dataset.act]; if (fn) fn(t, e); });
+  document.addEventListener('input', e => { craft.onInput(e) || sims.onInput(e); });
+  document.addEventListener('toggle', e => { craft.onToggle(e); }, true);
+  window.addEventListener('pagehide', () => craft.onPageHide());
+  window.addEventListener('hashchange', () => route(location.hash));
+
+  craft.start(); sims.start();
+  if (!(location.hash && route(location.hash))) render();
+
+  // Claude capabilities: sample (grading, role-plays), db and user (saving to the account).
+  (async () => {
+    const C = window.claude;
+    if (!C || typeof C.use !== 'function') return;
+    try { const fn = await C.use('sample'); if (typeof fn === 'function') { SAMPLE = fn; if (SCREEN !== 'home' && SCREEN !== 'lane') host.keepScroll(); } } catch (e) { /* not granted */ }
+    try {
+      const db = await C.use('db'), user = await C.use('user'), uid = user && await user.id();
+      if (db && uid) { prefs.attach(db, uid); decks.attach(db, uid); wf.attach(db, uid); craft.attach(db, uid); sims.attach(db, uid); if (SCREEN === 'home' || SCREEN === 'lane') host.keepScroll(); }
+    } catch (e) { /* saved on this device only */ }
+  })();
+  window.__bn = { craft, sims, prefs, decks, wf, host };
+})();
+</script>
+</body>
+</html>

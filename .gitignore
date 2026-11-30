@@ -2,4 +2,3 @@ node_modules/
 build/
 __pycache__/
 .scratch/
-.ready
