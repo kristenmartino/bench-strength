@@ -7,7 +7,8 @@ const DR = 'https://claude.ai/artifact/1kZMmGtxwBPidFEo3Uwfea',   // Dry Run
   RR = 'https://claude.ai/artifact/KykV6ysX5EGn7ayaYZt6xy',        // Run Rate
   NS = 'https://claude.ai/artifact/1FgmjeWp3ourKLbQcoEDVA',        // North Star
   DD = 'https://claude.ai/artifact/9C4aqQE9MdSVUc8s8tY6gh',        // Due Diligence
-  BR = 'https://claude.ai/artifact/QbeJDU4G7k8QAM4pEM5DJw';        // Blast Radius
+  BR = 'https://claude.ai/artifact/QbeJDU4G7k8QAM4pEM5DJw',        // Blast Radius
+  CO = 'https://claude.ai/artifact/N2VEiETpzMSibw2kviFcvN';        // Corner Office
 module.exports = {
   // Blast Radius lessons (ids Read in kristenmartino/blast-radius at ac9e11a, Nov 30; route form #lesson-<id>, matched by its router).
   'br-om-1': ['Blast Radius: Who owns what: the technology chairs (om-1)', BR + '#lesson-om-1'],
@@ -45,6 +46,10 @@ module.exports = {
   'gc-ma': ['Going Concern: Management accounting deck (budgeting and variances)', GC + '#deck-ma'],
   // North Star lessons (ids Read in kristenmartino/north-star at 9cc48d7, Nov 30; router accepts #lesson-<id>).
   'ns-pog1-1': ['North Star: Scope at each level, from product manager to Chief Product Officer (pog1-1)', NS + '#lesson-pog1-1'],
-  'ns-pog1-2': ['North Star: Team topology: by customer, by journey or by platform (pog1-2)', NS + '#lesson-pog1-2']
+  'ns-pog1-2': ['North Star: Team topology: by customer, by journey or by platform (pog1-2)', NS + '#lesson-pog1-2'],
+  // Corner Office, home of the shared first 90 days module (ids Read in kristenmartino/corner-office at a3489cd, Dec 1:
+  // packet CX-1 in content/craft/cx-1.js, lesson fnd1-1 in content/fnd1.js; routes #packet-cx-1 and #lesson-<id>).
+  'co-cx-1': ['Corner Office: First 90 days as CEO (CX-1)', CO + '#packet-cx-1'],
+  'co-fnd1-1': ['Corner Office: Reading the situation: start-up, turnaround, realignment and sustaining success (fnd1-1)', CO + '#lesson-fnd1-1']
 };
-Object.defineProperty(module.exports, 'BASES', { value: { DR, GC, RR, NS, DD, BR }, enumerable: false });
+Object.defineProperty(module.exports, 'BASES', { value: { DR, GC, RR, NS, DD, BR, CO }, enumerable: false });
