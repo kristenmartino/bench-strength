@@ -505,7 +505,17 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
       '<p>Engines: study-kit ' + esc(BANK.kitVersion) + '. Claude grading and role-plays work when this page is open in Claude; everything else works without it.</p></footer>';
   }
 
-  const SCREENS = Object.assign({ home: renderHome, lane: renderLane, deck: renderDeck, lesson: renderLesson, practice: renderPractice, cards: renderCards, wf: renderWf, mb: renderMb, mock: renderMock }, craft.screens, sims.screens);
+  // A packet's links into the other apps (content/outside.js, keys checked in build.js), shown in the packet card with the
+  // same heading and list as a lesson's links. The kit's packet screen has no slot for them, so the app adds the block
+  // after the kit paints (vendor/study-kit stays untouched).
+  function renderPacketOut() {
+    craft.screens.packet();
+    const p = (BANK.craft || []).find(x => x.id.toLowerCase() === String((host.view() || {}).packet || '').toLowerCase()), card = app.querySelector('.pkcard');
+    if (!p || !p.outside || !p.outside.length || !card) return;
+    card.insertAdjacentHTML('beforeend', '<h3 class="k">Linked from the other apps</h3><ul class="src pkout">' +
+      p.outside.map(x => '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>').join('') + '</ul>');
+  }
+  const SCREENS = Object.assign({ home: renderHome, lane: renderLane, deck: renderDeck, lesson: renderLesson, practice: renderPractice, cards: renderCards, wf: renderWf, mb: renderMb, mock: renderMock }, craft.screens, sims.screens, { packet: renderPacketOut });
   const ACT = Object.assign({
     home() { history.replaceState(null, '', location.pathname + location.search); host.go('home', {}); },
     lane(t) { const l = laneById(t.dataset.id); if (!l || !l.active) return; prefs.put('lane', { ts: Date.now(), v: l.id }); history.replaceState(null, '', '#lane-' + l.id); host.go('lane', { id: l.id }); },

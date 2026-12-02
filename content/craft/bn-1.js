@@ -4,6 +4,8 @@
 'use strict';
 const FACTS = 'Every figure used traces to the packet or the lessons, or is labelled an assumption';
 module.exports = { id: 'BN-1', file: 'bn-1-first-90-days.md', status: 'Draft', lane: 'chief-human-resources-officer', section: 'cases', levels: ['director', 'vp', 'c-level'],
+  // The shared first 90 days module lives in Corner Office (claude/c-suite-series-plan.md); keys in content/outside.js.
+  outside: ['co-cx-1', 'co-fnd1-1'],
   kind: 'Operating case', title: 'First 90 days as Chief Human Resources Officer: swamped business partners, a hiring memo and no succession cover', role: 'Chief Human Resources Officer',
   stages: [
     { id: 'BN-1.1', level: 'director', title: 'Size the HR team and the partners\' workload', parts: [1], model: ['Stage 1', 'HR team size', 'Business partner time'], lessons: ['hom1-3', 'hom1-1', 'hom1-2'],

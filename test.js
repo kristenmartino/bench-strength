@@ -189,6 +189,17 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
       if (where[ln][1]) ok(await rows('role-plays') === where[ln][1].map(id => '#rp-' + id.toLowerCase()).join(), ln + ' lists its role-plays ' + await rows('role-plays'));
     }
     for (const p of BANK.craft) { await page.goto(URL + '#packet-' + p.id.toLowerCase()); await page.waitForTimeout(250); ok((await page.locator('main').textContent()).indexOf(p.title) !== -1 && !BARE(await page.locator('main').textContent()), 'packet route opens ' + p.id + ', no bare acronym'); }
+    { // BN-1 links the shared first 90 days module's home in Corner Office (CX-1 and fnd1-1); no other packet has outside links.
+      const CO = 'https://claude.ai/artifact/N2VEiETpzMSibw2kviFcvN';
+      for (const p of BANK.craft) {
+        await page.goto(URL + '#packet-' + p.id.toLowerCase()); await page.waitForTimeout(250);
+        const hrefs = await page.locator('.pkcard ul.src a').evaluateAll(a => a.map(x => x.getAttribute('href')));
+        if (p.id === 'BN-1') {
+          ok(hrefs.join() === [CO + '#packet-cx-1', CO + '#lesson-fnd1-1'].join() && (await page.locator('.pkcard ul.src a[target="_blank"]').count()) === 2, 'BN-1 shows exactly its two Corner Office links (CX-1, fnd1-1): ' + hrefs.join());
+          ok((await page.locator('.pkcard h3.k').filter({ hasText: 'Linked from the other apps' }).count()) === 1, 'BN-1: the links use the lesson heading');
+        } else ok(hrefs.length === 0 && (await page.locator('.pkcard h3.k').filter({ hasText: 'Linked from the other apps' }).count()) === 0, p.id + ' has no outside links');
+      }
+    }
     for (const r of BANK.roleplays) { await page.goto(URL + '#rp-' + r.id.toLowerCase()); await page.waitForTimeout(250); ok((await page.locator('main').textContent()).indexOf(r.title) !== -1 && !BARE(await page.locator('main').textContent()), 'role-play route opens ' + r.id + ', no bare acronym'); }
     await go(page, '#lane-people-and-change', '.secrow');
     ok((await page.locator('.secrow[id]').evaluateAll(r => r.map(x => x.id))).join() === secIds('people-and-change'), 'People and change sections and ids: ' + (secIds('people-and-change') || 'none until the decks are switched on'));
